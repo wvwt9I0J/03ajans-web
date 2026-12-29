@@ -124,6 +124,56 @@ export function MotionStageProvider({ children }: { children: React.ReactNode })
     };
   }, []);
 
+  // Reset scroll to top cleanly on every route navigation (syncing Lenis + native window + hash anchors)
+  useEffect(() => {
+    const hash = window.location.hash;
+    const resetTop = () => {
+      if (lenisRef.current) {
+        lenisRef.current.stop();
+        lenisRef.current.scrollTo(0, { immediate: true, force: true });
+        lenisRef.current.start();
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+
+    if (hash) {
+      const targetId = decodeURIComponent(hash.slice(1));
+      const jumpToAnchor = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(el, { immediate: true, offset: -120 });
+          } else {
+            el.scrollIntoView({ behavior: "auto" });
+          }
+        } else {
+          resetTop();
+        }
+      };
+      const t = window.setTimeout(jumpToAnchor, 60);
+      return () => window.clearTimeout(t);
+    }
+
+    resetTop();
+    const raf1 = requestAnimationFrame(() => {
+      resetTop();
+      ScrollTrigger.refresh();
+    });
+    const t2 = window.setTimeout(() => {
+      if (!window.location.hash && window.scrollY > 4) {
+        resetTop();
+      }
+      ScrollTrigger.refresh();
+    }, 120);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      window.clearTimeout(t2);
+    };
+  }, [pathname]);
+
   // Route-scoped GSAP scroll choreography (reveals, image curtains, parallax, magnetic buttons)
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -47,6 +48,8 @@ export async function PATCH(
     if (!topic) {
       return NextResponse.json({ error: "Konu bulunamadı" }, { status: 404 });
     }
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ topic });
   } catch (err) {
     console.error("[api/admin/topics/[id]] PATCH failed:", err);
@@ -69,6 +72,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Konu bulunamadı" }, { status: 404 });
     }
     metric("portfolio.topic_deleted", 1, { outcome: "success" });
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ ok: true, blobDeletedCount: result.blobDeletedCount });
   } catch (err) {
     console.error("[api/admin/topics/[id]] DELETE failed:", err);

@@ -20,7 +20,9 @@ interface StudioMonitorPaneProps {
   media: PortfolioMediaItem | null;
   qualityLabel: string;
   saving: boolean;
+  uploading?: boolean;
   onTriggerUpload: () => void;
+  onError?: (msg: string) => void;
   onCapturePoster: (posterBlob: Blob) => Promise<void>;
   onSetTopicCover: () => Promise<void>;
   onRequestDeleteMedia: (media: PortfolioMediaItem) => void;
@@ -31,7 +33,9 @@ export function StudioMonitorPane({
   media,
   qualityLabel,
   saving,
+  uploading = false,
   onTriggerUpload,
+  onError,
   onCapturePoster,
   onSetTopicCover,
   onRequestDeleteMedia,
@@ -70,7 +74,11 @@ export function StudioMonitorPane({
   async function handleGrabFrame() {
     if (!videoRef.current) return;
     const blob = await captureVideoFrameBlob(videoRef.current);
-    if (blob) await onCapturePoster(blob);
+    if (!blob) {
+      onError?.("Video karesi yakalanamadı (video yüklendikten sonra tekrar deneyin)");
+      return;
+    }
+    await onCapturePoster(blob);
   }
 
   return (
@@ -110,6 +118,7 @@ export function StudioMonitorPane({
                 ref={videoRef}
                 src={media.url}
                 poster={media.posterUrl ?? undefined}
+                crossOrigin="anonymous"
                 muted={muted}
                 playsInline
                 onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
@@ -142,8 +151,9 @@ export function StudioMonitorPane({
             </p>
             <button
               type="button"
+              disabled={uploading}
               onClick={onTriggerUpload}
-              className="h-9 px-4 rounded-lg bg-[#f4f3ef] text-[#070709] text-xs font-medium cursor-pointer"
+              className="h-9 px-4 rounded-lg bg-[#f4f3ef] text-[#070709] text-xs font-medium disabled:opacity-50 cursor-pointer"
             >
               Video / Görsel Yükle
             </button>

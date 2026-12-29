@@ -7,7 +7,12 @@ const QUALITY_OPTIONS = [
   "4K Master",
   "2K QHD",
   "1080p Full HD",
+  "720p HD",
+  "Original Video",
   "Original Bitrate",
+  "4K Ultra High Res",
+  "Full HD+ Image",
+  "High Res Image",
   "High Res WebP",
 ];
 
@@ -126,7 +131,7 @@ export function StudioInspectorPane({
                     onChange={(e) => setClipDraft({ ...clipDraft, qualityLabel: e.target.value })}
                     className="w-full h-9 px-2 rounded-md bg-[#070709] border border-white/12 text-xs text-white"
                   >
-                    {QUALITY_OPTIONS.map((q) => (
+                    {(QUALITY_OPTIONS.includes(clipDraft.qualityLabel) ? QUALITY_OPTIONS : [clipDraft.qualityLabel, ...QUALITY_OPTIONS]).map((q) => (
                       <option key={q} value={q}>
                         {q}
                       </option>

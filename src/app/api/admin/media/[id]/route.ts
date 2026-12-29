@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -32,6 +33,8 @@ export async function PATCH(
     if (!item) {
       return NextResponse.json({ error: "Medya bulunamadı" }, { status: 404 });
     }
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ item });
   } catch (err) {
     console.error("[api/admin/media/[id]] PATCH failed:", err);
@@ -54,6 +57,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Medya bulunamadı" }, { status: 404 });
     }
     metric("portfolio.media_deleted", 1, { outcome: "success" });
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({
       ok: true,
       blobDeletedCount: result.blobDeletedCount,

@@ -80,3 +80,9 @@ export const contactMessages = pgTable(
   },
   (table) => [index("contact_messages_read_created_idx").on(table.isRead, table.createdAt)]
 );
+
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

@@ -103,9 +103,9 @@ export function SiteFooter() {
             <Link href="/gizlilik-politikasi" className="hover:text-[#f4f2ec] transition-colors">
               Gizlilik Politikası ve KVKK
             </Link>
-            <Link href="/sitemap.xml" className="hover:text-[#f4f2ec] transition-colors">
+            <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" className="hover:text-[#f4f2ec] transition-colors">
               Site Haritası
-            </Link>
+            </a>
           </div>
         </div>
       </div>

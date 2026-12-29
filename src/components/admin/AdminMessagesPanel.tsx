@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, KeyRound, Mail, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, KeyRound, Mail, MessageCircle, Save, Trash2 } from "lucide-react";
 import type { ContactMessageItem } from "@/lib/types";
 
 export function AdminMessagesPanel({
@@ -14,6 +14,45 @@ export function AdminMessagesPanel({
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [pwStatus, setPwStatus] = useState<string>("");
+
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [waStatus, setWaStatus] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.whatsappNumber !== undefined) {
+          setWhatsappNumber(String(data.whatsappNumber));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function saveWhatsApp(e: React.FormEvent) {
+    e.preventDefault();
+    setWaStatus("Kaydediliyor...");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsappNumber }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setWaStatus(data.error ?? "Kaydedilemedi");
+        return;
+      }
+      setWhatsappNumber(data.whatsappNumber ?? "");
+      setWaStatus(
+        data.whatsappNumber
+          ? `Kaydedildi: +${data.whatsappNumber} (İletişim formu bu numaraya gider)`
+          : "WhatsApp numarası temizlendi"
+      );
+    } catch {
+      setWaStatus("Bağlantı hatası");
+    }
+  }
 
   async function toggleRead(msg: ContactMessageItem) {
     await fetch("/api/admin/messages", {
@@ -127,14 +166,46 @@ export function AdminMessagesPanel({
         )}
       </div>
 
-      <div className="lg:col-span-4">
+      <div className="lg:col-span-4 space-y-6">
+        {/* WhatsApp Direct Routing Configuration */}
+        <div className="rounded-xl border border-white/10 bg-[#121216] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <MessageCircle className="w-4 h-4 text-[#25D366]" />
+            <span>İletişim Formu WhatsApp Hattı</span>
+          </div>
+          <p className="text-xs text-[#9898a0] leading-relaxed">
+            İletişim formu gönderildiğinde bilgiler doğrudan bu WhatsApp numarasına hazır mesaj
+            olarak aktarılır (örn. <span className="font-mono text-[#d4d4d8]">0555 123 45 67</span>{" "}
+            veya <span className="font-mono text-[#d4d4d8]">905551234567</span>).
+          </p>
+          <form onSubmit={saveWhatsApp} className="space-y-3">
+            <input
+              type="tel"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              placeholder="905xxxxxxxxx"
+              className="w-full h-10 px-3 rounded-lg bg-[#09090c] border border-white/12 text-xs font-mono text-white"
+            />
+            <button
+              type="submit"
+              className="w-full h-10 rounded-lg bg-[#25D366] text-[#070709] text-xs font-semibold hover:bg-[#2ee573] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>WhatsApp Numarasını Kaydet</span>
+            </button>
+            {waStatus ? <p className="text-xs text-[#d4d4d8]">{waStatus}</p> : null}
+          </form>
+        </div>
+
+        {/* Admin Password Security */}
         <div className="rounded-xl border border-white/10 bg-[#121216] p-6 space-y-5">
           <div className="flex items-center gap-2 text-sm font-medium">
             <KeyRound className="w-4 h-4 text-[#cc1d1d]" />
             <span>Yönetici Şifresini Güncelle</span>
           </div>
           <p className="text-xs text-[#9898a0] leading-relaxed">
-            Şifre kaynak kodda tutulmaz; salted scrypt hash olarak veritabanı ve ortam değişkeninde saklanır.
+            Şifre kaynak kodda tutulmaz; salted scrypt hash olarak veritabanı ve ortam değişkeninde
+            saklanır.
           </p>
           <form onSubmit={updatePassword} className="space-y-3">
             <input

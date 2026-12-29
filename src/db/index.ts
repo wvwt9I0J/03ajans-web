@@ -103,6 +103,13 @@ export async function ensureDatabaseSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS contact_messages_read_created_idx
       ON contact_messages (is_read, created_at)
     `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS site_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
   })().catch((err) => {
     _schemaPromise = null;
     throw err;

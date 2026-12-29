@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asc, desc, eq } from "drizzle-orm";
 import { ensureDatabaseSchema, getDb, hasDatabaseUrl } from "@/db";
-import { contactMessages, portfolioMedia, portfolioTopics } from "@/db/schema";
+import { contactMessages, portfolioMedia, portfolioTopics, siteSettings } from "@/db/schema";
 import { cleanupStoredMediaUrls } from "./blob-cleanup";
 import { buildSeedPortfolioTopics } from "./seed-data";
 import type { ContactMessageItem, MediaKind, PortfolioMediaItem, PortfolioTopic } from "./types";
@@ -11,6 +11,7 @@ import type { ContactMessageItem, MediaKind, PortfolioMediaItem, PortfolioTopic 
 interface LocalStoreFile {
   topics: PortfolioTopic[];
   messages: ContactMessageItem[];
+  settings?: Record<string, string>;
 }
 
 const LOCAL_STORE_PATH = path.join(process.cwd(), ".data", "dev-store.json");
@@ -706,4 +707,56 @@ export async function deleteContactMessage(id: string): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+export function normalizeWhatsAppDigits(raw: string | null | undefined): string {
+  const digits = (raw ?? "").replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return `90${digits.slice(1)}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits;
+}
+
+export async function getWhatsAppNumber(): Promise<string> {
+  const envFallback = normalizeWhatsAppDigits(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
+  if (hasDatabaseUrl()) {
+    try {
+      await ensureDatabaseSchema();
+      const db = getDb();
+      const rows = await db
+        .select({ value: siteSettings.value })
+        .from(siteSettings)
+        .where(eq(siteSettings.key, "whatsapp_number"))
+        .limit(1);
+      if (rows.length > 0 && rows[0].value.trim()) {
+        return normalizeWhatsAppDigits(rows[0].value);
+      }
+    } catch (err) {
+      console.error("[repository] getWhatsAppNumber failed:", err);
+    }
+    return envFallback;
+  }
+  const store = readLocalStore();
+  return normalizeWhatsAppDigits(store.settings?.whatsapp_number) || envFallback;
+}
+
+export async function setWhatsAppNumber(rawPhone: string): Promise<string> {
+  const normalized = normalizeWhatsAppDigits(rawPhone);
+  if (hasDatabaseUrl()) {
+    await ensureDatabaseSchema();
+    const db = getDb();
+    await db
+      .insert(siteSettings)
+      .values({ key: "whatsapp_number", value: normalized, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: siteSettings.key,
+        set: { value: normalized, updatedAt: new Date() },
+      });
+    return normalized;
+  }
+  const store = readLocalStore();
+  store.settings = { ...(store.settings ?? {}), whatsapp_number: normalized };
+  writeLocalStore(store);
+  return normalized;
 }

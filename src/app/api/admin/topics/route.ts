@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
     }
     const topic = await createPortfolioTopic(parsed.data);
     metric("portfolio.topic_created", 1, { outcome: "success" });
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ topic }, { status: 201 });
   } catch (err) {
     console.error("[api/admin/topics] POST failed:", err);

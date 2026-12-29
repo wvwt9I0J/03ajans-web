@@ -12,46 +12,47 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const contentType = request.headers.get("content-type") ?? "";
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim() || undefined;
 
-  // 1) Direct-to-Vercel-Blob client multipart upload token handshake (supports 4K / multi-GB videos!)
+  // 1) Direct-to-Vercel-Blob client multipart upload token handshake (supports 4K / up to 2 GB videos)
   if (contentType.includes("application/json")) {
     try {
       const body = (await request.json()) as HandleUploadBody;
       const jsonResponse = await handleUpload({
         body,
         request,
+        token: blobToken,
         onBeforeGenerateToken: async () => {
           const authed = await isAdminAuthenticated();
           if (!authed) {
-            throw new Error("Unauthorized");
+            throw new Error("UNAUTHORIZED");
           }
           return {
-            allowedContentTypes: [
-              "video/mp4",
-              "video/webm",
-              "video/quicktime",
-              "image/webp",
-              "image/jpeg",
-              "image/png",
-              "image/avif",
-            ],
-            maximumSizeInBytes: 2 * 1024 * 1024 * 1024, // 2 GB high-res 4K support
+            // Wildcards accept MP4, MOV, MKV, WebM, M4V, WebP, PNG, JPEG, AVIF and empty Windows MIME types
+            allowedContentTypes: ["video/*", "image/*", "application/octet-stream"],
+            maximumSizeInBytes: 2 * 1024 * 1024 * 1024, // 2 GB 4K master support
             addRandomSuffix: true,
+            validUntil: Date.now() + 2 * 60 * 60 * 1000, // 2 hours for large uploads on slower connections
           };
         },
-        onUploadCompleted: async () => {
-          metric("portfolio.blob_upload_completed", 1, { outcome: "success" });
-        },
       });
+      metric("portfolio.blob_token_issued", 1, { outcome: "success" });
       return NextResponse.json(jsonResponse);
     } catch (err) {
+      const msg = (err as Error).message || "Yükleme anahtarı alınamadı";
       console.error("[api/admin/upload] Blob token error:", err);
-      metric("portfolio.blob_upload_completed", 1, { outcome: "error" });
-      return NextResponse.json({ error: (err as Error).message }, { status: 400 });
+      metric("portfolio.blob_token_issued", 1, { outcome: "error" });
+      if (msg === "UNAUTHORIZED") {
+        return NextResponse.json(
+          { error: "Oturum süresi doldu, lütfen yeniden giriş yapın" },
+          { status: 401 }
+        );
+      }
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
   }
 
-  // 2) Multipart form upload (for posters, images, and local dev video uploads when BLOB_READ_WRITE_TOKEN is unset)
+  // 2) Multipart form upload (posters, small images, and local dev fallback)
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
@@ -66,9 +67,10 @@ export async function POST(request: Request) {
     const ext = (path.extname(file.name) || ".bin").toLowerCase().replace(/[^.a-z0-9]/g, "");
     const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
 
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
+    if (blobToken) {
       const blob = await put(`03ajans/uploads/${safeName}`, file, {
         access: "public",
+        token: blobToken,
         contentType: file.type || "application/octet-stream",
       });
       metric("portfolio.media_uploaded", 1, { outcome: "success", target: "blob" });
@@ -82,7 +84,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Local development disk fallback (dev-only)
     const dir = path.join(process.cwd(), ".data", "uploads");
     fs.mkdirSync(dir, { recursive: true });
     const bytes = Buffer.from(await file.arrayBuffer());

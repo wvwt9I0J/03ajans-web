@@ -77,9 +77,12 @@ export function AdminNleStudio({
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadingRef = useRef(false);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadLabel, setUploadLabel] = useState("");
+  const [uploadStage, setUploadStage] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<
     | { kind: "media"; item: PortfolioMediaItem }
@@ -99,6 +102,10 @@ export function AdminNleStudio({
         fetch("/api/admin/topics", { cache: "no-store" }),
         fetch("/api/admin/messages", { cache: "no-store" }),
       ]);
+      if (tRes.status === 401 || mRes.status === 401) {
+        onLogout();
+        return;
+      }
       const [tData, mData] = await Promise.all([tRes.json(), mRes.json()]);
       const list: PortfolioTopic[] = tData.topics ?? [];
       setTopics(list);
@@ -379,29 +386,56 @@ export function AdminNleStudio({
 
   async function handleUploadFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0 || !activeTopic) return;
+    if (uploadingRef.current) {
+      notify("Mevcut yükleme tamamlanana kadar bekleyin");
+      return;
+    }
+
     const files = Array.from(fileList);
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    uploadingRef.current = true;
     setUploading(true);
+
+    let addedCount = 0;
     try {
       let lastAddedId: string | null = null;
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        setUploadLabel(`[${i + 1}/${files.length}] ${file.name}`);
-        setUploadProgress(5);
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+        setUploadLabel(`[${i + 1}/${files.length}] ${file.name} (${sizeMb} MB)`);
+        setUploadStage("Medya analiz ediliyor...");
+        setUploadProgress(4);
 
         const meta = await probeBrowserMediaFile(file);
-        const mediaUrl = await uploadMediaFile(file, blobConfigured, (pct) =>
-          setUploadProgress(Math.max(10, Math.min(92, pct)))
+        if (controller.signal.aborted) throw new Error("Yükleme iptal edildi");
+
+        setUploadStage(blobConfigured ? "Vercel Blob’a yükleniyor..." : "Sunucuya yükleniyor...");
+        const mediaUrl = await uploadMediaFile(
+          file,
+          blobConfigured,
+          (pct) => setUploadProgress(Math.max(6, Math.min(92, pct))),
+          controller.signal
         );
 
         let posterUrl: string | null = meta.mediaType === "image" ? mediaUrl : null;
-        if (meta.posterBlob) {
-          const posterFile = new File([meta.posterBlob], `poster-${Date.now()}.webp`, {
-            type: "image/webp",
-          });
-          posterUrl = await uploadMediaFile(posterFile, blobConfigured, () => {});
+        if (meta.posterBlob && !controller.signal.aborted) {
+          setUploadStage("Kapak görseli hazırlanıyor...");
+          setUploadProgress(94);
+          try {
+            const posterFile = new File([meta.posterBlob], `poster-${Date.now()}.webp`, {
+              type: "image/webp",
+            });
+            posterUrl = await uploadMediaFile(posterFile, blobConfigured, () => {}, controller.signal);
+          } catch (posterErr) {
+            console.warn("[admin] Poster upload skipped (non-fatal):", posterErr);
+          }
         }
 
-        const baseTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+        setUploadStage("Veritabanına kaydediliyor...");
+        setUploadProgress(97);
+
+        const baseTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
         const res = await fetch("/api/admin/media", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -420,34 +454,48 @@ export function AdminNleStudio({
             fileSizeBytes: file.size,
           }),
         });
-        const data = await res.json();
-        if (res.ok && data.item) {
-          lastAddedId = data.item.id;
-          setTopics((prev) =>
-            prev.map((t) =>
-              t.id === activeTopic.id
-                ? { ...t, coverUrl: t.coverUrl ?? (posterUrl ?? mediaUrl), media: [...t.media, data.item] }
-                : t
-            )
-          );
+
+        if (res.status === 401) {
+          onLogout();
+          throw new Error("Oturum süresi doldu, lütfen yeniden giriş yapın");
         }
+
+        const data = await res.json();
+        if (!res.ok || !data.item) {
+          throw new Error(data.error ?? "Medya veritabanına kaydedilemedi");
+        }
+
+        addedCount += 1;
+        lastAddedId = data.item.id;
+        setTopics((prev) =>
+          prev.map((t) =>
+            t.id === activeTopic.id
+              ? { ...t, coverUrl: t.coverUrl ?? (posterUrl ?? mediaUrl), media: [...t.media, data.item] }
+              : t
+          )
+        );
         setUploadProgress(100);
       }
+
       if (lastAddedId) {
         setSelectedMediaId(lastAddedId);
         setInspectorTab("clip");
       }
-      notify(`${files.length} medya timeline’a eklendi`);
+      if (addedCount > 0) {
+        notify(`${addedCount} medya timeline’a eklendi`);
+      }
     } catch (err) {
       notify((err as Error).message || "Yükleme hatası");
     } finally {
+      uploadingRef.current = false;
+      uploadAbortRef.current = null;
       setUploading(false);
       setUploadProgress(0);
       setUploadLabel("");
+      setUploadStage("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
-
   return (
     <div className="h-screen w-screen bg-[#09090c] text-[#f4f3ef] flex flex-col overflow-hidden select-none">
       <header className="h-13 shrink-0 border-b border-white/10 bg-[#0d0d11] px-4 flex items-center justify-between gap-4">
@@ -514,6 +562,35 @@ export function AdminNleStudio({
           </button>
         </div>
       </header>
+
+      {uploading ? (
+        <div className="shrink-0 bg-[#14141a] border-b border-[#cc1d1d]/40 px-4 py-2.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Loader2 className="w-4 h-4 animate-spin text-[#cc1d1d] shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="font-medium text-[#f4f3ef] truncate">{uploadLabel}</span>
+                <span className="font-mono text-[11px] text-[#a1a1aa] shrink-0">
+                  {uploadStage} · %{uploadProgress}
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-[#cc1d1d] transition-[width] duration-200 ease-out"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => uploadAbortRef.current?.abort()}
+            className="h-7 px-3 rounded border border-white/18 text-[11px] text-[#f4f3ef] hover:bg-white/10 shrink-0 cursor-pointer"
+          >
+            İptal
+          </button>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-[#f4f3ef] text-[#070709] text-xs font-medium shadow-xl">
@@ -654,7 +731,9 @@ export function AdminNleStudio({
               media={activeMedia}
               qualityLabel={clipDraft.qualityLabel}
               saving={saving}
-              onTriggerUpload={() => fileInputRef.current?.click()}
+              uploading={uploading}
+              onTriggerUpload={() => !uploadingRef.current && fileInputRef.current?.click()}
+              onError={(msg) => notify(msg)}
               onCapturePoster={handleCapturePoster}
               onSetTopicCover={handleSetAsTopicCover}
               onRequestDeleteMedia={(item) => setPendingDelete({ kind: "media", item })}
@@ -709,7 +788,7 @@ export function AdminNleStudio({
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  accept="video/mp4,video/webm,video/quicktime,image/webp,image/jpeg,image/png,image/avif"
+                  accept="video/*,image/*"
                   onChange={(e) => handleUploadFiles(e.target.files)}
                   className="hidden"
                 />
@@ -811,8 +890,9 @@ export function AdminNleStudio({
               {activeTopic ? (
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="shrink-0 w-36 h-26 rounded-lg border border-dashed border-white/18 hover:border-white/40 bg-white/[0.02] flex flex-col items-center justify-center gap-1.5 text-xs text-[#9898a0] hover:text-white cursor-pointer"
+                  disabled={uploading}
+                  onClick={() => !uploadingRef.current && fileInputRef.current?.click()}
+                  className="shrink-0 w-36 h-26 disabled:opacity-40 rounded-lg border border-dashed border-white/18 hover:border-white/40 bg-white/[0.02] flex flex-col items-center justify-center gap-1.5 text-xs text-[#9898a0] hover:text-white cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   <span>Medya Ekle</span>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -36,6 +37,8 @@ export async function POST(request: Request) {
     }
     const item = await addPortfolioMedia(parsed.data);
     metric("portfolio.media_added", 1, { outcome: "success", type: parsed.data.mediaType });
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {
     console.error("[api/admin/media] POST failed:", err);
@@ -55,6 +58,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Sıralama verisi geçersiz" }, { status: 400 });
     }
     await reorderTopicMedia(parsed.data.topicId, parsed.data.orderedIds);
+    revalidatePath("/");
+    revalidatePath("/portfolyo");
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[api/admin/media] PUT reorder failed:", err);
