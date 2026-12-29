@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #070709;
+  --bg-surface: #0f0f13;
+  --bg-elevated: #16161c;
+  --bg-paper: #f3f1eb;
+  --bg-paper-alt: #e8e5dc;
+  --ink-light: #f4f3ef;
+  --ink-secondary: #a1a1aa;
+  --ink-muted: #6c6c75;
+  --ink-dark: #0a0a0d;
+  --ink-dark-muted: #4b4b53;
+  --accent: #cc1d1d;
+  --accent-hover: #e02424;
+  --hairline-dark: rgba(244, 243, 239, 0.11);
+  --hairline-light: rgba(10, 10, 13, 0.12);
+}
+
+@theme inline {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-void);
+  color: var(--ink-light);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-void);
+  color: var(--ink-light);
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Architectural outlined display text (inspired by EXPLORE FURTHER & TOXYO moodboards) */
+.text-stroke-light {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 243, 239, 0.35);
+}
+
+.text-stroke-dark {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(10, 10, 13, 0.35);
+}
+
+/* Registration corner brackets */
+.corner-frame {
+  position: relative;
+}
+.corner-frame::before,
+.corner-frame::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: rgba(244, 243, 239, 0.35);
+}
+.corner-frame::before {
+  top: 0;
+  left: 0;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.corner-frame::after {
+  bottom: 0;
+  right: 0;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+
+/* Scroll-scrubbed word reveal tokens */
+.word-token {
+  --word-progress: 0;
+  display: inline-block;
+  opacity: calc(0.16 + var(--word-progress) * 0.84);
+  transform: translate3d(0, calc((1 - var(--word-progress)) * 0.16em), 0);
+  will-change: opacity, transform;
+}
+
+/* Content visibility for smooth offscreen list rendering */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* Subtle architectural scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0e;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272f;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f4a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .word-token {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
