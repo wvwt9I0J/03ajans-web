@@ -14,7 +14,9 @@ import {
   LogOut,
   Mail,
   Plus,
+  AlertTriangle,
   Search,
+  Trash2,
   Upload,
 } from "lucide-react";
 import type { ContactMessageItem, PortfolioMediaItem, PortfolioTopic } from "@/lib/types";
@@ -79,6 +81,11 @@ export function AdminNleStudio({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadLabel, setUploadLabel] = useState("");
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "media"; item: PortfolioMediaItem }
+    | { kind: "topic"; topic: PortfolioTopic }
+    | null
+  >(null);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -213,16 +220,7 @@ export function AdminNleStudio({
 
   async function handleDeleteTopic() {
     if (!activeTopic) return;
-    if (!window.confirm(`"${activeTopic.title}" konusunu ve tüm videolarını silmek istediğinize emin misiniz?`)) {
-      return;
-    }
-    const res = await fetch(`/api/admin/topics/${activeTopic.id}`, { method: "DELETE" });
-    if (res.ok) {
-      const remaining = topics.filter((t) => t.id !== activeTopic.id);
-      setTopics(remaining);
-      setSelectedTopicId(remaining[0]?.id ?? null);
-      notify("Konu silindi");
-    }
+    setPendingDelete({ kind: "topic", topic: activeTopic });
   }
 
   async function handleSaveClip() {
@@ -254,19 +252,62 @@ export function AdminNleStudio({
 
   async function handleDeleteClip(mediaId: string) {
     if (!activeTopic) return;
-    if (!window.confirm("Bu klibi konudan silmek istediğinize emin misiniz?")) return;
-    const res = await fetch(`/api/admin/media/${mediaId}`, { method: "DELETE" });
-    if (res.ok) {
-      setTopics((prev) =>
-        prev.map((t) =>
-          t.id === activeTopic.id ? { ...t, media: t.media.filter((m) => m.id !== mediaId) } : t
-        )
-      );
-      if (selectedMediaId === mediaId) {
-        const rest = activeTopic.media.filter((m) => m.id !== mediaId);
-        setSelectedMediaId(rest[0]?.id ?? null);
+    const found = activeTopic.media.find((m) => m.id === mediaId);
+    if (found) setPendingDelete({ kind: "media", item: found });
+  }
+
+  async function executePendingDelete() {
+    if (!pendingDelete) return;
+    setSaving(true);
+    try {
+      if (pendingDelete.kind === "topic") {
+        const target = pendingDelete.topic;
+        const res = await fetch(`/api/admin/topics/${target.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          notify("Konu silinemedi");
+          return;
+        }
+        const data = await res.json();
+        const remaining = topics.filter((t) => t.id !== target.id);
+        setTopics(remaining);
+        setSelectedTopicId(remaining[0]?.id ?? null);
+        notify(
+          data.blobDeletedCount > 0
+            ? `"${target.title}" ve ${data.blobDeletedCount} dosya Vercel Blob'dan silindi`
+            : `"${target.title}" konusu silindi`
+        );
+      } else {
+        const clip = pendingDelete.item;
+        const res = await fetch(`/api/admin/media/${clip.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          notify("Medya silinemedi");
+          return;
+        }
+        const data = await res.json();
+        setTopics((prev) =>
+          prev.map((t) => {
+            if (t.id !== clip.topicId) return t;
+            const rest = t.media.filter((m) => m.id !== clip.id);
+            return {
+              ...t,
+              coverUrl: data.nextCoverUrl !== undefined ? data.nextCoverUrl : t.coverUrl,
+              media: rest,
+            };
+          })
+        );
+        if (selectedMediaId === clip.id && activeTopic) {
+          const rest = activeTopic.media.filter((m) => m.id !== clip.id);
+          setSelectedMediaId(rest[0]?.id ?? null);
+        }
+        notify(
+          data.blobDeletedCount > 0
+            ? `"${clip.title}" veritabanından ve Vercel Blob'dan silindi`
+            : `"${clip.title}" veritabanından silindi`
+        );
       }
-      notify("Klip timeline’dan kaldırıldı");
+      setPendingDelete(null);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -616,6 +657,7 @@ export function AdminNleStudio({
               onTriggerUpload={() => fileInputRef.current?.click()}
               onCapturePoster={handleCapturePoster}
               onSetTopicCover={handleSetAsTopicCover}
+              onRequestDeleteMedia={(item) => setPendingDelete({ kind: "media", item })}
             />
 
             <StudioInspectorPane
@@ -723,7 +765,9 @@ export function AdminNleStudio({
                       </span>
 
                       <div
-                        className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className={`flex items-center gap-0.5 transition-opacity ${
+                          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                        }`}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -741,6 +785,15 @@ export function AdminNleStudio({
                           className="w-5 h-5 rounded bg-black/80 text-white flex items-center justify-center hover:bg-white/20 cursor-pointer"
                         >
                           <ChevronRight className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete({ kind: "media", item: clip })}
+                          aria-label="Klibi sil"
+                          title="Klibi sil"
+                          className="w-5 h-5 rounded bg-[#cc1d1d]/90 text-white flex items-center justify-center hover:bg-[#e02424] cursor-pointer ml-0.5"
+                        >
+                          <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
                     </div>
@@ -769,6 +822,71 @@ export function AdminNleStudio({
           </section>
         </div>
       )}
+
+      {pendingDelete ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kalıcı silme onayı"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !saving && setPendingDelete(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-white/15 bg-[#121217] p-6 space-y-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="w-10 h-10 rounded-lg bg-red-500/15 border border-red-500/35 flex items-center justify-center shrink-0 text-[#f87171]">
+                <AlertTriangle className="w-5 h-5" />
+              </span>
+              <div className="space-y-1 min-w-0">
+                <h3 className="font-display text-base font-semibold text-[#f4f3ef]">
+                  {pendingDelete.kind === "media"
+                    ? pendingDelete.item.mediaType === "video"
+                      ? "Videoyu kalıcı olarak sil"
+                      : "Görseli kalıcı olarak sil"
+                    : "Konuyu ve tüm medyalarını sil"}
+                </h3>
+                <p className="text-xs text-[#a1a1aa] leading-relaxed">
+                  {pendingDelete.kind === "media" ? (
+                    <>
+                      <strong className="text-[#f4f3ef]">{pendingDelete.item.title}</strong> hem
+                      Neon Postgres veritabanından hem Vercel Blob deposundan kalıcı olarak
+                      kaldırılacak. Bu işlem geri alınamaz.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-[#f4f3ef]">{pendingDelete.topic.title}</strong> konusu
+                      ve içindeki tüm video/görseller veritabanından ve Vercel Blob deposundan kalıcı
+                      olarak silinecek. Bu işlem geri alınamaz.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setPendingDelete(null)}
+                className="h-9 px-4 rounded-md border border-white/14 text-xs text-[#d4d4d8] hover:bg-white/8 cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={executePendingDelete}
+                className="h-9 px-4 rounded-md bg-[#cc1d1d] hover:bg-[#e02424] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+              >
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                <span>Kalıcı Olarak Sil</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

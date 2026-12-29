@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { deletePortfolioTopic, updatePortfolioTopic } from "@/lib/repository";
@@ -62,13 +63,16 @@ export async function DELETE(
   }
   try {
     const { id } = await context.params;
-    const ok = await deletePortfolioTopic(id);
-    if (!ok) {
+    const result = await deletePortfolioTopic(id);
+    if (!result.deleted) {
+      metric("portfolio.topic_deleted", 1, { outcome: "not_found" });
       return NextResponse.json({ error: "Konu bulunamadı" }, { status: 404 });
     }
-    return NextResponse.json({ ok: true });
+    metric("portfolio.topic_deleted", 1, { outcome: "success" });
+    return NextResponse.json({ ok: true, blobDeletedCount: result.blobDeletedCount });
   } catch (err) {
     console.error("[api/admin/topics/[id]] DELETE failed:", err);
+    metric("portfolio.topic_deleted", 1, { outcome: "error" });
     return NextResponse.json({ error: "Konu silinemedi" }, { status: 500 });
   }
 }

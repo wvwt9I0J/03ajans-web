@@ -4,6 +4,7 @@ import path from "node:path";
 import { asc, desc, eq } from "drizzle-orm";
 import { ensureDatabaseSchema, getDb, hasDatabaseUrl } from "@/db";
 import { contactMessages, portfolioMedia, portfolioTopics } from "@/db/schema";
+import { cleanupStoredMediaUrls } from "./blob-cleanup";
 import { buildSeedPortfolioTopics } from "./seed-data";
 import type { ContactMessageItem, MediaKind, PortfolioMediaItem, PortfolioTopic } from "./types";
 
@@ -338,21 +339,58 @@ export async function updatePortfolioTopic(
   return updated;
 }
 
-export async function deletePortfolioTopic(id: string): Promise<boolean> {
+export async function deletePortfolioTopic(
+  id: string
+): Promise<{ deleted: boolean; blobDeletedCount: number }> {
   if (hasDatabaseUrl()) {
     await ensureDatabaseSchema();
     const db = getDb();
-    const deleted = await db.delete(portfolioTopics).where(eq(portfolioTopics.id, id)).returning({ id: portfolioTopics.id });
-    return deleted.length > 0;
+    const mediaToDelete = await db
+      .select({ url: portfolioMedia.url, posterUrl: portfolioMedia.posterUrl })
+      .from(portfolioMedia)
+      .where(eq(portfolioMedia.topicId, id));
+
+    const deleted = await db
+      .delete(portfolioTopics)
+      .where(eq(portfolioTopics.id, id))
+      .returning({ id: portfolioTopics.id, coverUrl: portfolioTopics.coverUrl });
+
+    if (deleted.length === 0) return { deleted: false, blobDeletedCount: 0 };
+
+    const remainingRows = await db
+      .select({ url: portfolioMedia.url, posterUrl: portfolioMedia.posterUrl })
+      .from(portfolioMedia);
+    const stillUsed = new Set<string>();
+    for (const r of remainingRows) {
+      if (r.url) stillUsed.add(r.url);
+      if (r.posterUrl) stillUsed.add(r.posterUrl);
+    }
+    const candidates = [
+      deleted[0].coverUrl,
+      ...mediaToDelete.flatMap((m) => [m.url, m.posterUrl]),
+    ];
+    const blobDeletedCount = await cleanupStoredMediaUrls(candidates, stillUsed);
+    return { deleted: true, blobDeletedCount };
   }
+
   const store = readLocalStore();
-  const before = store.topics.length;
+  const target = store.topics.find((t) => t.id === id);
+  if (!target) return { deleted: false, blobDeletedCount: 0 };
+
   store.topics = store.topics.filter((t) => t.id !== id);
-  if (store.topics.length !== before) {
-    writeLocalStore(store);
-    return true;
+  writeLocalStore(store);
+
+  const stillUsed = new Set<string>();
+  for (const t of store.topics) {
+    if (t.coverUrl) stillUsed.add(t.coverUrl);
+    for (const m of t.media) {
+      stillUsed.add(m.url);
+      if (m.posterUrl) stillUsed.add(m.posterUrl);
+    }
   }
-  return false;
+  const candidates = [target.coverUrl, ...target.media.flatMap((m) => [m.url, m.posterUrl])];
+  const blobDeletedCount = await cleanupStoredMediaUrls(candidates, stillUsed);
+  return { deleted: true, blobDeletedCount };
 }
 
 export interface AddMediaInput {
@@ -483,24 +521,87 @@ export async function updatePortfolioMedia(
   return null;
 }
 
-export async function deletePortfolioMedia(id: string): Promise<boolean> {
+export async function deletePortfolioMedia(
+  id: string
+): Promise<{ deleted: boolean; blobDeletedCount: number; nextCoverUrl?: string | null }> {
   if (hasDatabaseUrl()) {
     await ensureDatabaseSchema();
     const db = getDb();
-    const deleted = await db.delete(portfolioMedia).where(eq(portfolioMedia.id, id)).returning({ id: portfolioMedia.id });
-    return deleted.length > 0;
+    const deleted = await db
+      .delete(portfolioMedia)
+      .where(eq(portfolioMedia.id, id))
+      .returning({
+        id: portfolioMedia.id,
+        topicId: portfolioMedia.topicId,
+        url: portfolioMedia.url,
+        posterUrl: portfolioMedia.posterUrl,
+      });
+
+    if (deleted.length === 0) return { deleted: false, blobDeletedCount: 0 };
+    const removed = deleted[0];
+
+    const [topic] = await db
+      .select({ coverUrl: portfolioTopics.coverUrl })
+      .from(portfolioTopics)
+      .where(eq(portfolioTopics.id, removed.topicId))
+      .limit(1);
+
+    let nextCoverUrl: string | null | undefined = topic?.coverUrl;
+    if (topic && (topic.coverUrl === removed.url || topic.coverUrl === removed.posterUrl)) {
+      const sibling = await db
+        .select({ url: portfolioMedia.url, posterUrl: portfolioMedia.posterUrl })
+        .from(portfolioMedia)
+        .where(eq(portfolioMedia.topicId, removed.topicId))
+        .orderBy(asc(portfolioMedia.sortOrder))
+        .limit(1);
+      nextCoverUrl = sibling[0] ? sibling[0].posterUrl ?? sibling[0].url : null;
+      await db
+        .update(portfolioTopics)
+        .set({ coverUrl: nextCoverUrl, updatedAt: new Date() })
+        .where(eq(portfolioTopics.id, removed.topicId));
+    }
+
+    const remainingRows = await db
+      .select({ url: portfolioMedia.url, posterUrl: portfolioMedia.posterUrl })
+      .from(portfolioMedia);
+    const stillUsed = new Set<string>();
+    for (const r of remainingRows) {
+      if (r.url) stillUsed.add(r.url);
+      if (r.posterUrl) stillUsed.add(r.posterUrl);
+    }
+    const blobDeletedCount = await cleanupStoredMediaUrls(
+      [removed.url, removed.posterUrl],
+      stillUsed
+    );
+    return { deleted: true, blobDeletedCount, nextCoverUrl };
   }
+
   const store = readLocalStore();
   for (const topic of store.topics) {
-    const before = topic.media.length;
+    const target = topic.media.find((m) => m.id === id);
+    if (!target) continue;
     topic.media = topic.media.filter((m) => m.id !== id);
-    if (topic.media.length !== before) {
-      topic.updatedAt = new Date().toISOString();
-      writeLocalStore(store);
-      return true;
+    if (topic.coverUrl === target.url || topic.coverUrl === target.posterUrl) {
+      topic.coverUrl = topic.media[0] ? topic.media[0].posterUrl ?? topic.media[0].url : null;
     }
+    topic.updatedAt = new Date().toISOString();
+    writeLocalStore(store);
+
+    const stillUsed = new Set<string>();
+    for (const t of store.topics) {
+      if (t.coverUrl) stillUsed.add(t.coverUrl);
+      for (const m of t.media) {
+        stillUsed.add(m.url);
+        if (m.posterUrl) stillUsed.add(m.posterUrl);
+      }
+    }
+    const blobDeletedCount = await cleanupStoredMediaUrls(
+      [target.url, target.posterUrl],
+      stillUsed
+    );
+    return { deleted: true, blobDeletedCount, nextCoverUrl: topic.coverUrl };
   }
-  return false;
+  return { deleted: false, blobDeletedCount: 0 };
 }
 
 export async function reorderTopicMedia(topicId: string, orderedIds: string[]): Promise<void> {

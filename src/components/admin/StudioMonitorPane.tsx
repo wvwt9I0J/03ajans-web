@@ -7,6 +7,7 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  Trash2,
   Upload,
   Volume2,
   VolumeX,
@@ -22,6 +23,7 @@ interface StudioMonitorPaneProps {
   onTriggerUpload: () => void;
   onCapturePoster: (posterBlob: Blob) => Promise<void>;
   onSetTopicCover: () => Promise<void>;
+  onRequestDeleteMedia: (media: PortfolioMediaItem) => void;
 }
 
 export function StudioMonitorPane({
@@ -32,6 +34,7 @@ export function StudioMonitorPane({
   onTriggerUpload,
   onCapturePoster,
   onSetTopicCover,
+  onRequestDeleteMedia,
 }: StudioMonitorPaneProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -165,7 +168,7 @@ export function StudioMonitorPane({
               aria-label="Video zaman çizelgesi"
               className="w-full accent-[#cc1d1d] h-1.5 cursor-pointer"
             />
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[11px] text-[#f4f3ef] tabular-nums">
                 {formatSmpte(currentTime)}{" "}
                 <span className="text-[#6c6c75]">/ {formatSmpte(duration)}</span>
@@ -210,30 +213,52 @@ export function StudioMonitorPane({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleGrabFrame}
-                disabled={saving}
-                className="h-8 px-2.5 rounded border border-white/14 bg-white/[0.04] hover:bg-white/10 text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5 text-[#cc1d1d]" />
-                <span>Kareyi Kapak Yap</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleGrabFrame}
+                  disabled={saving}
+                  className="h-8 px-2.5 rounded border border-white/14 bg-white/[0.04] hover:bg-white/10 text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#cc1d1d]" />
+                  <span>Kareyi Kapak Yap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRequestDeleteMedia(media)}
+                  disabled={saving}
+                  className="h-8 px-2.5 rounded border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-[11px] text-[#fca5a5] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Videoyu Sil</span>
+                </button>
+              </div>
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-between text-xs text-[#9898a0] h-8">
+          <div className="flex items-center justify-between text-xs text-[#9898a0] h-8 gap-2">
             <span className="font-mono">
               {media ? `${media.width ?? "-"}×${media.height ?? "-"} · ${media.aspectRatio}` : "Hazır"}
             </span>
             {media ? (
-              <button
-                type="button"
-                onClick={onSetTopicCover}
-                className="h-7 px-2.5 rounded border border-white/14 text-[11px] text-[#f4f3ef] hover:bg-white/10 cursor-pointer"
-              >
-                Konu Kapağı Yap
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onSetTopicCover}
+                  className="h-7 px-2.5 rounded border border-white/14 text-[11px] text-[#f4f3ef] hover:bg-white/10 cursor-pointer"
+                >
+                  Konu Kapağı Yap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRequestDeleteMedia(media)}
+                  disabled={saving}
+                  className="h-7 px-2.5 rounded border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-[11px] text-[#fca5a5] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Görseli Sil</span>
+                </button>
+              </div>
             ) : null}
           </div>
         )}

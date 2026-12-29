@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { deletePortfolioMedia, updatePortfolioMedia } from "@/lib/repository";
@@ -47,13 +48,20 @@ export async function DELETE(
   }
   try {
     const { id } = await context.params;
-    const ok = await deletePortfolioMedia(id);
-    if (!ok) {
+    const result = await deletePortfolioMedia(id);
+    if (!result.deleted) {
+      metric("portfolio.media_deleted", 1, { outcome: "not_found" });
       return NextResponse.json({ error: "Medya bulunamadı" }, { status: 404 });
     }
-    return NextResponse.json({ ok: true });
+    metric("portfolio.media_deleted", 1, { outcome: "success" });
+    return NextResponse.json({
+      ok: true,
+      blobDeletedCount: result.blobDeletedCount,
+      nextCoverUrl: result.nextCoverUrl ?? null,
+    });
   } catch (err) {
     console.error("[api/admin/media/[id]] DELETE failed:", err);
+    metric("portfolio.media_deleted", 1, { outcome: "error" });
     return NextResponse.json({ error: "Medya silinemedi" }, { status: 500 });
   }
 }
