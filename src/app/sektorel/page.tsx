@@ -11,31 +11,43 @@ export const metadata: Metadata = {
 
 export default function SectorsHubPage() {
   return (
-    <div className="pt-32 pb-24 bg-[#070709] text-[#f4f3ef]">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 space-y-14">
-        <div className="max-w-3xl space-y-4">
-          <p className="font-mono text-xs text-[#cc1d1d]">03AJANS SEKTÖREL</p>
-          <h1 className="font-display text-4xl sm:text-6xl font-semibold tracking-[-0.03em]">
-            12 sektöre özel prodüksiyon ve büyüme mimarisi
+    <div className="pt-36 pb-28 bg-[#060608] text-[#f4f2ec]">
+      <div className="max-w-[1520px] mx-auto px-6 sm:px-10 space-y-16">
+        <div className="max-w-4xl space-y-5">
+          <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
+            <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
+            <span>03Ajans Sektörel</span>
+          </p>
+          <h1 className="font-display text-4xl sm:text-6xl lg:text-[74px] font-bold tracking-[-0.035em] leading-[0.98]">
+            On iki sektöre özel{" "}
+            <span className="font-serif italic font-normal text-[1.1em]">prodüksiyon ve marka</span>{" "}
+            mimarisi.
           </h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-white/12">
           {SECTOR_ENTRIES.map((sector, idx) => (
             <Link
               key={sector.slug}
               href={`/sektorel/${sector.slug}`}
-              className="group rounded-2xl border border-white/10 bg-[#0f0f13] p-8 flex flex-col justify-between gap-6 hover:border-white/25 transition-colors"
+              data-cursor-label="Keşfet"
+              className="group p-9 border-r border-b border-white/12 hover:bg-[#f2efe8] hover:text-[#09090b] transition-colors duration-300 flex flex-col justify-between gap-8 min-h-[260px]"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between font-mono text-xs text-[#9898a0] tabular-nums">
-                  <span>{String(idx + 1).padStart(2, "0")}</span>
-                  <ArrowUpRight className="w-4 h-4 group-hover:text-[#cc1d1d] transition-colors" />
+                <div className="flex items-center justify-between">
+                  <span className="font-serif italic text-2xl text-[#cc1d1d]">
+                    {String(idx + 1).padStart(2, "0")}.
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <h2 className="font-display text-2xl font-medium">{sector.title}</h2>
-                <p className="text-sm text-[#a1a1aa] leading-relaxed">{sector.lead}</p>
+                <h2 className="font-display text-2xl font-bold tracking-[-0.02em]">
+                  {sector.title}
+                </h2>
+                <p className="text-sm opacity-75 leading-relaxed">{sector.lead}</p>
               </div>
-              <span className="font-mono text-xs text-[#d4d4d8]">Detayları İncele</span>
+              <span className="text-[11px] tracking-[0.18em] uppercase opacity-70">
+                Detayları İncele
+              </span>
             </Link>
           ))}
         </div>

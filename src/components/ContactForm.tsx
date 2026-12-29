@@ -52,30 +52,36 @@ export function ContactForm({ compact = false }: { compact?: boolean }) {
 
   if (status === "success") {
     return (
-      <div className="rounded-xl border border-white/12 bg-[#0f0f13] p-8 space-y-4">
-        <div className="flex items-center gap-3 text-[#f4f3ef]">
-          <CheckCircle2 className="w-5 h-5 text-[#cc1d1d]" strokeWidth={1.75} />
-          <h3 className="font-display text-xl font-medium">Mesajınız stüdyomuza ulaştı</h3>
+      <div className="border-y border-white/15 py-10 space-y-5">
+        <div className="flex items-center gap-3 text-[#f4f2ec]">
+          <CheckCircle2 className="w-5 h-5 text-[#cc1d1d]" strokeWidth={1.6} />
+          <h3 className="font-display text-2xl font-semibold">Mesajınız stüdyomuza ulaştı</h3>
         </div>
-        <p className="text-sm text-[#a1a1aa] leading-relaxed">
-          Proje detaylarınız kaydedildi. Ekibimiz inceleyip en kısa sürede e-posta üzerinden dönüş yapacaktır.
+        <p className="text-sm text-[#a8a6a0] leading-relaxed max-w-lg">
+          Proje detaylarınız kaydedildi. Ekibimiz inceleyip en kısa sürede e-posta üzerinden dönüş
+          yapacaktır.
         </p>
         <button
           type="button"
           onClick={() => setStatus("idle")}
-          className="text-sm font-medium text-[#f4f3ef] underline underline-offset-4 hover:text-[#cc1d1d] transition-colors"
+          className="editorial-link text-xs tracking-[0.18em] uppercase text-[#f4f2ec] cursor-pointer"
         >
-          Yeni mesaj gönder
+          <span>Yeni mesaj gönder</span>
         </button>
       </div>
     );
   }
 
+  const inputClass =
+    "w-full py-3 bg-transparent border-b border-white/18 text-[15px] text-[#f4f2ec] placeholder:text-[#6f6d68] focus:outline-none focus:border-[#cc1d1d] transition-colors";
+  const labelClass =
+    "block text-[11px] tracking-[0.2em] uppercase text-[#8a8882] mb-1.5";
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className="space-y-7">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-7">
         <div>
-          <label htmlFor="cf-name" className="block text-xs font-medium text-[#a1a1aa] mb-2">
+          <label htmlFor="cf-name" className={labelClass}>
             Ad Soyad
           </label>
           <input
@@ -85,11 +91,11 @@ export function ContactForm({ compact = false }: { compact?: boolean }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Adınız ve soyadınız"
-            className="w-full h-11 px-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] placeholder:text-[#6c6c75] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors"
+            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="cf-email" className="block text-xs font-medium text-[#a1a1aa] mb-2">
+          <label htmlFor="cf-email" className={labelClass}>
             E-posta
           </label>
           <input
@@ -99,54 +105,54 @@ export function ContactForm({ compact = false }: { compact?: boolean }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="ad@firma.com"
-            className="w-full h-11 px-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] placeholder:text-[#6c6c75] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors"
+            className={inputClass}
           />
         </div>
       </div>
 
       {!compact ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-7">
           <div>
-            <label htmlFor="cf-company" className="block text-xs font-medium text-[#a1a1aa] mb-2">
-              Marka / Firma (Opsiyonel)
+            <label htmlFor="cf-company" className={labelClass}>
+              Marka / Firma
             </label>
             <input
               id="cf-company"
               type="text"
               value={company}
               onChange={(e) => setCompany(e.target.value)}
-              placeholder="Firma adınız"
-              className="w-full h-11 px-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] placeholder:text-[#6c6c75] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors"
+              placeholder="Firma adınız (opsiyonel)"
+              className={inputClass}
             />
           </div>
           <div>
-            <label htmlFor="cf-phone" className="block text-xs font-medium text-[#a1a1aa] mb-2">
-              Telefon (Opsiyonel)
+            <label htmlFor="cf-phone" className={labelClass}>
+              Telefon
             </label>
             <input
               id="cf-phone"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+90 5xx xxx xx xx"
-              className="w-full h-11 px-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] placeholder:text-[#6c6c75] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors"
+              placeholder="+90 5xx xxx xx xx (opsiyonel)"
+              className={inputClass}
             />
           </div>
         </div>
       ) : null}
 
       <div>
-        <label htmlFor="cf-service" className="block text-xs font-medium text-[#a1a1aa] mb-2">
+        <label htmlFor="cf-service" className={labelClass}>
           İlgilendiğiniz Alan
         </label>
         <select
           id="cf-service"
           value={service}
           onChange={(e) => setService(e.target.value)}
-          className="w-full h-11 px-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors"
+          className={`${inputClass} cursor-pointer`}
         >
           {SERVICE_OPTIONS.map((opt) => (
-            <option key={opt} value={opt} className="bg-[#0f0f13]">
+            <option key={opt} value={opt} className="bg-[#0c0c10] text-[#f4f2ec]">
               {opt}
             </option>
           ))}
@@ -154,17 +160,17 @@ export function ContactForm({ compact = false }: { compact?: boolean }) {
       </div>
 
       <div>
-        <label htmlFor="cf-message" className="block text-xs font-medium text-[#a1a1aa] mb-2">
+        <label htmlFor="cf-message" className={labelClass}>
           Proje Özeti
         </label>
         <textarea
           id="cf-message"
-          rows={compact ? 4 : 5}
+          rows={compact ? 3 : 4}
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Hedefleriniz, çekim veya tasarım ihtiyacınız ve zaman planınızdan kısaca bahsedin"
-          className="w-full p-3.5 rounded-lg bg-[#0f0f13] border border-white/12 text-sm text-[#f4f3ef] placeholder:text-[#6c6c75] focus:outline-none focus:border-[#f4f3ef]/45 transition-colors resize-y"
+          className={`${inputClass} resize-y`}
         />
       </div>
 
@@ -174,23 +180,27 @@ export function ContactForm({ compact = false }: { compact?: boolean }) {
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={status === "submitting"}
-        className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-[#f4f3ef] text-[#070709] text-sm font-medium transition-colors duration-200 hover:bg-white disabled:opacity-60 cursor-pointer"
-      >
-        {status === "submitting" ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Gönderiliyor</span>
-          </>
-        ) : (
-          <>
-            <span>Teklif ve Görüşme Talep Et</span>
-            <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
-          </>
-        )}
-      </button>
+      <div className="pt-2">
+        <button
+          type="submit"
+          disabled={status === "submitting"}
+          data-magnetic="0.18"
+          data-cursor-label="Gönder"
+          className="inline-flex items-center justify-center gap-3 h-13 px-8 bg-[#f4f2ec] text-[#060608] text-xs tracking-[0.18em] uppercase font-semibold transition-colors duration-300 hover:bg-white disabled:opacity-60 cursor-pointer"
+        >
+          {status === "submitting" ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Gönderiliyor</span>
+            </>
+          ) : (
+            <>
+              <span>Görüşme Talep Et</span>
+              <ArrowUpRight className="w-4 h-4" strokeWidth={1.6} />
+            </>
+          )}
+        </button>
+      </div>
     </form>
   );
 }

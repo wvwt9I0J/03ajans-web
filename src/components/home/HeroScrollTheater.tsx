@@ -3,8 +3,17 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { animate, stagger } from "animejs";
+import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Play } from "lucide-react";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const ThreeSculptureCanvas = dynamic(
+  () => import("./ThreeSculptureCanvas").then((mod) => mod.ThreeSculptureCanvas),
+  { ssr: false }
+);
 
 interface HeroScrollTheaterProps {
   heroVideoUrl: string;
@@ -16,28 +25,21 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
   const handLeftRef = useRef<HTMLDivElement>(null);
   const handRightRef = useRef<HTMLDivElement>(null);
   const centerCrestRef = useRef<HTMLDivElement>(null);
+  const sculptureWrapRef = useRef<HTMLDivElement>(null);
+  const watermarkRef = useRef<HTMLDivElement>(null);
   const openingMetaRef = useRef<HTMLDivElement>(null);
+  const bottomCueRef = useRef<HTMLDivElement>(null);
   const videoLayerRef = useRef<HTMLDivElement>(null);
   const videoElRef = useRef<HTMLVideoElement>(null);
   const cinemaCopyRef = useRef<HTMLDivElement>(null);
   const scrubFillRef = useRef<HTMLDivElement>(null);
+  const scrollProgressRef = useRef(0);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // Choreographed Renaissance opening entrance with Anime.js v4
-    if (!prefersReduced) {
-      animate(".hero-intro-fade", {
-        opacity: [0, 1],
-        translateY: [18, 0],
-        duration: 900,
-        delay: stagger(100, { start: 80 }),
-        ease: "outExpo",
-      });
-    }
-
     const vid = videoElRef.current;
     const section = sectionRef.current;
+
     let observer: IntersectionObserver | null = null;
     if (vid && section) {
       observer = new IntersectionObserver(
@@ -54,125 +56,115 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
     }
 
     if (prefersReduced) {
-      if (videoLayerRef.current) videoLayerRef.current.style.opacity = "0.65";
-      if (cinemaCopyRef.current) cinemaCopyRef.current.style.opacity = "1";
+      if (videoLayerRef.current) videoLayerRef.current.style.opacity = "0.58";
+      if (cinemaCopyRef.current) {
+        cinemaCopyRef.current.style.opacity = "1";
+        cinemaCopyRef.current.style.pointerEvents = "auto";
+      }
       return () => observer?.disconnect();
     }
 
-    let rafId = 0;
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    const ctx = gsap.context(() => {
+      // Composed opening entrance (readable immediately, soft editorial settle)
+      gsap.from(".hero-opening-item", {
+        y: 22,
+        opacity: 0,
+        duration: 1.05,
+        stagger: 0.09,
+        ease: "power4.out",
+        clearProps: "transform,opacity",
+      });
 
-    const render = () => {
-      rafId = 0;
-      const el = sectionRef.current;
-      if (!el) return;
+      // ScrollTrigger scrubbed choreography over 250vh sticky stage
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.9,
+          onUpdate: (self) => {
+            scrollProgressRef.current = self.progress;
+            if (scrubFillRef.current) {
+              scrubFillRef.current.style.transform = `scaleX(${self.progress.toFixed(4)})`;
+            }
+            if (cinemaCopyRef.current) {
+              cinemaCopyRef.current.style.pointerEvents = self.progress > 0.48 ? "auto" : "none";
+            }
+          },
+        },
+      });
 
-      const rect = el.getBoundingClientRect();
-      const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -rect.top / scrollable));
-
-      // Act 1 (0 -> 0.58): Hands and 03Ajans crest descend & part as user scrolls down
-      const depart = Math.min(1, p / 0.58);
-      const easeDepart = depart * depart * (3 - 2 * depart);
-
-      // Act 2 (0.12 -> 0.72): Frameless full-bleed cinema video blooms edge-to-edge
-      const videoReveal = Math.min(1, Math.max(0, (p - 0.1) / 0.52));
-      const easeVideo = videoReveal * videoReveal * (3 - 2 * videoReveal);
-
-      // Act 3 (0.42 -> 0.85): Frameless cinema headline & actions settle over full-bleed video
-      const copyReveal = Math.min(1, Math.max(0, (p - 0.38) / 0.36));
-
-      // Smooth pointer parallax only while opening scene is visible
-      pointer.x += (pointer.tx - pointer.x) * 0.08;
-      pointer.y += (pointer.ty - pointer.y) * 0.08;
-      const idleFactor = 1 - easeDepart;
-
-      if (handLeftRef.current) {
-        const tx = -easeDepart * 36 + pointer.x * -1.4 * idleFactor;
-        const ty = easeDepart * 28 + pointer.y * 1.1 * idleFactor;
-        const rot = -easeDepart * 8;
-        handLeftRef.current.style.transform = `translate3d(${tx}vw, ${ty}vh, 0) rotate(${rot}deg)`;
-        handLeftRef.current.style.opacity = String(Math.max(0, 1 - easeDepart * 1.15));
-      }
-
-      if (handRightRef.current) {
-        const tx = easeDepart * 36 + pointer.x * 1.4 * idleFactor;
-        const ty = easeDepart * 28 + pointer.y * -1.1 * idleFactor;
-        const rot = easeDepart * 8;
-        handRightRef.current.style.transform = `translate3d(${tx}vw, ${ty}vh, 0) rotate(${rot}deg)`;
-        handRightRef.current.style.opacity = String(Math.max(0, 1 - easeDepart * 1.15));
-      }
-
-      if (centerCrestRef.current) {
-        const ty = easeDepart * 22 + pointer.y * -0.6 * idleFactor;
-        const sc = 1 - easeDepart * 0.18;
-        centerCrestRef.current.style.transform = `translate3d(0, ${ty}vh, 0) scale(${sc})`;
-        centerCrestRef.current.style.opacity = String(Math.max(0, 1 - easeDepart * 1.25));
-      }
-
-      if (openingMetaRef.current) {
-        openingMetaRef.current.style.opacity = String(Math.max(0, 1 - easeDepart * 1.6));
-        openingMetaRef.current.style.transform = `translate3d(0, ${easeDepart * 24}px, 0)`;
-      }
-
-      if (videoLayerRef.current) {
-        const vidScale = 1.1 - easeVideo * 0.1;
-        videoLayerRef.current.style.opacity = String(0.06 + easeVideo * 0.94);
-        videoLayerRef.current.style.transform = `scale(${vidScale.toFixed(4)})`;
-      }
-
-      if (cinemaCopyRef.current) {
-        cinemaCopyRef.current.style.opacity = String(copyReveal);
-        cinemaCopyRef.current.style.transform = `translate3d(0, ${(1 - copyReveal) * 34}px, 0)`;
-        cinemaCopyRef.current.style.pointerEvents = copyReveal > 0.35 ? "auto" : "none";
-      }
-
-      if (scrubFillRef.current) {
-        scrubFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-      }
-
-      if (Math.abs(pointer.tx - pointer.x) > 0.02 || Math.abs(pointer.ty - pointer.y) > 0.02) {
-        rafId = requestAnimationFrame(render);
-      }
-    };
-
-    const schedule = () => {
-      if (!rafId) rafId = requestAnimationFrame(render);
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
-      pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-      schedule();
-    };
-
-    render();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+      // Act 1 (0 -> 0.56): Renaissance hands part outward & descend; crest & 3D sculpture recede
+      tl.to(
+        handLeftRef.current,
+        { x: "-36vw", y: "26vh", rotate: -9, opacity: 0, ease: "none", duration: 0.56 },
+        0
+      )
+        .to(
+          handRightRef.current,
+          { x: "36vw", y: "26vh", rotate: 9, opacity: 0, ease: "none", duration: 0.56 },
+          0
+        )
+        .to(
+          centerCrestRef.current,
+          { y: "18vh", scale: 0.84, opacity: 0, ease: "none", duration: 0.48 },
+          0
+        )
+        .to(
+          sculptureWrapRef.current,
+          { opacity: 0.04, ease: "none", duration: 0.62 },
+          0.08
+        )
+        .to(
+          watermarkRef.current,
+          { scale: 1.14, opacity: 0, ease: "none", duration: 0.45 },
+          0
+        )
+        .to(
+          openingMetaRef.current,
+          { y: -24, opacity: 0, ease: "none", duration: 0.35 },
+          0
+        )
+        .to(
+          bottomCueRef.current,
+          { opacity: 0, ease: "none", duration: 0.32 },
+          0.18
+        )
+        // Act 2 (0.12 -> 0.68): 100% frameless full-bleed cinema video blooms
+        .fromTo(
+          videoLayerRef.current,
+          { opacity: 0.05, scale: 1.09 },
+          { opacity: 1, scale: 1, ease: "none", duration: 0.58 },
+          0.1
+        )
+        // Act 3 (0.48 -> 0.88): Luxury editorial cinema headline & actions settle cleanly
+        .fromTo(
+          cinemaCopyRef.current,
+          { opacity: 0, y: 42 },
+          { opacity: 1, y: 0, ease: "power2.out", duration: 0.38 },
+          0.46
+        );
+    }, sectionRef);
 
     return () => {
       observer?.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("pointermove", onPointerMove);
+      ctx.revert();
     };
   }, []);
 
   return (
     <section
       ref={sectionRef}
-      className="relative h-[240vh] bg-[#070709] text-[#f4f3ef]"
+      className="relative h-[250vh] bg-[#060608] text-[#f4f2ec]"
       aria-label="03Ajans Giriş Sahnesi"
     >
-      {/* 100% FRAMELESS FULL-BLEED STICKY VIEWPORT */}
+      {/* 100% FRAMELESS FULL-BLEED STICKY CINEMA STAGE */}
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Layer 1: Frameless Edge-to-Edge Cinema Video (ZERO box, ZERO border, ZERO border-radius) */}
+        {/* Layer 1: Frameless Edge-to-Edge Cinema Showreel (zero boxes, zero borders) */}
         <div
           ref={videoLayerRef}
           className="absolute inset-0 w-full h-full will-change-transform"
-          style={{ opacity: 0.06, transform: "scale(1.1)" }}
+          style={{ opacity: 0.05, transform: "scale(1.09)" }}
         >
           <video
             ref={videoElRef}
@@ -185,28 +177,55 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
             preload="metadata"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/35 to-[#070709]/45" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-[#060608]/32 to-[#060608]/42" />
         </div>
 
-        {/* Layer 2: Renaissance Opening — Left Hand + Centered 03Ajans Logo + Right Hand */}
-        <div className="relative z-10 h-full w-full flex flex-col justify-between pt-24 pb-10">
-          {/* Top Editorial Anchors (inspired by 74d637d5bdb10d9473636475caf230a6.jpg) */}
+        {/* Layer 2: Real-Time Three.js PBR Liquid-Obsidian Sculpture (TOXYO inspired 3D depth) */}
+        <div
+          ref={sculptureWrapRef}
+          className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center opacity-95"
+        >
+          <div className="w-full h-full">
+            <ThreeSculptureCanvas scrollProgressRef={scrollProgressRef} />
+          </div>
+        </div>
+
+        {/* Layer 3: Monumental Hollow Architectural Watermark */}
+        <div
+          ref={watermarkRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center overflow-hidden select-none"
+        >
+          <span className="font-display font-extrabold text-[19vw] tracking-[-0.06em] leading-none text-stroke-light-subtle whitespace-nowrap">
+            YARATIM
+          </span>
+        </div>
+
+        {/* Layer 4: Renaissance Engraved Hands + Centered 03Ajans Crest */}
+        <div className="relative z-10 h-full w-full flex flex-col justify-between pt-24 pb-9">
+          {/* Editorial Top Row — Pure High-Fashion Serif + Sans (zero developer mono!) */}
           <div
             ref={openingMetaRef}
-            className="hero-intro-fade w-full max-w-[1440px] mx-auto px-6 sm:px-10 flex items-center justify-between text-[11px] sm:text-xs font-mono tracking-[0.18em] text-[#cc1d1d] will-change-transform"
+            className="hero-opening-item w-full max-w-[1520px] mx-auto px-6 sm:px-10 flex items-center justify-between"
           >
-            <span>YENİ DÖNEM</span>
-            <span className="hidden sm:inline text-[#f4f3ef]/70">KREATİF PRODÜKSİYON</span>
-            <span>03AJANS · 2026</span>
+            <span className="font-serif italic text-base sm:text-lg text-[#cc1d1d]">
+              Yeni Dönem
+            </span>
+            <span className="hidden sm:inline text-[11px] tracking-[0.26em] uppercase text-[#a8a6a0]">
+              Kreatif Prodüksiyon &amp; Marka Evi
+            </span>
+            <span className="font-serif italic text-base sm:text-lg text-[#f4f2ec]/80">
+              Afyonkarahisar · Dünya
+            </span>
           </div>
 
-          {/* Center Monumental Composition: Left Hand — 03AJANS Crest — Right Hand */}
+          {/* Center Renaissance Composition */}
           <div className="relative flex-1 flex items-center justify-center w-full">
-            {/* Left Engraved Hand reaching from left viewport edge */}
+            {/* Left Engraved Hand */}
             <div
               ref={handLeftRef}
               aria-hidden="true"
-              className="hero-intro-fade pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-[38vw] sm:w-[35vw] max-w-[540px] will-change-transform"
+              className="hero-opening-item pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-[37vw] sm:w-[34vw] max-w-[530px] will-change-transform"
             >
               <Image
                 src="/media/hero/hand-left.webp"
@@ -214,14 +233,14 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
                 width={672}
                 height={450}
                 priority
-                className="w-full h-auto object-contain object-left select-none opacity-92"
+                className="w-full h-auto object-contain object-left select-none opacity-95 drop-shadow-[0_18px_40px_rgba(0,0,0,0.85)]"
               />
             </div>
 
-            {/* Center 03AJANS Brand Crest Logo */}
+            {/* Center 03AJANS Brand Crest */}
             <div
               ref={centerCrestRef}
-              className="hero-intro-fade relative z-20 flex flex-col items-center text-center px-6 will-change-transform"
+              className="hero-opening-item relative z-20 flex flex-col items-center text-center px-6 will-change-transform"
             >
               <Image
                 src="/media/images/03ajanslogo-02.webp"
@@ -229,18 +248,18 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
                 width={360}
                 height={264}
                 priority
-                className="w-[44vw] sm:w-[270px] lg:w-[320px] h-auto object-contain drop-shadow-[0_12px_40px_rgba(0,0,0,0.85)]"
+                className="w-[42vw] sm:w-[256px] lg:w-[306px] h-auto object-contain drop-shadow-[0_18px_48px_rgba(0,0,0,0.92)]"
               />
-              <p className="mt-6 font-display text-sm sm:text-base tracking-[0.22em] text-[#f4f3ef]/80 uppercase">
-                Sıradanın Ötesinde Yaratım
+              <p className="mt-6 font-serif italic text-xl sm:text-2xl tracking-[0.02em] text-[#f4f2ec]/90">
+                Sıradanın ötesinde yaratım
               </p>
             </div>
 
-            {/* Right Engraved Hand reaching from right viewport edge */}
+            {/* Right Engraved Hand */}
             <div
               ref={handRightRef}
               aria-hidden="true"
-              className="hero-intro-fade pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[40vw] sm:w-[36vw] max-w-[560px] will-change-transform"
+              className="hero-opening-item pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[39vw] sm:w-[35vw] max-w-[550px] will-change-transform"
             >
               <Image
                 src="/media/hero/hand-right.webp"
@@ -248,60 +267,75 @@ export function HeroScrollTheater({ heroVideoUrl, heroPoster }: HeroScrollTheate
                 width={800}
                 height={490}
                 priority
-                className="w-full h-auto object-contain object-right select-none opacity-92"
+                className="w-full h-auto object-contain object-right select-none opacity-95 drop-shadow-[0_18px_40px_rgba(0,0,0,0.85)]"
               />
             </div>
           </div>
 
-          {/* Bottom Open Micro-Typography (disappears cleanly as cinema copy enters) */}
-          <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 flex items-center justify-between gap-6 text-[11px] font-mono text-[#a1a1aa]">
-            <span>YARATIM · PRODÜKSİYON</span>
-            <div className="flex-1 max-w-[200px] h-px bg-white/15 overflow-hidden">
+          {/* Minimal Editorial Scroll Progress Rail */}
+          <div
+            ref={bottomCueRef}
+            className="w-full max-w-[1520px] mx-auto px-6 sm:px-10 flex items-center justify-between gap-6"
+          >
+            <span className="text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
+              Sahada &amp; Ekranda
+            </span>
+            <div className="flex-1 max-w-[220px] h-px bg-white/15 overflow-hidden">
               <div
                 ref={scrubFillRef}
                 className="h-full w-full bg-[#cc1d1d] origin-left will-change-transform"
                 style={{ transform: "scaleX(0)" }}
               />
             </div>
-            <span>AŞAĞI KAYDIR</span>
+            <span className="font-serif italic text-sm text-[#f4f2ec]/80">
+              Keşfetmek için kaydırın
+            </span>
           </div>
         </div>
 
-        {/* Layer 3: Frameless Cinema Headline + Open CTAs revealed over full-bleed video */}
+        {/* Layer 5: Frameless Cinema Editorial Headline & Magnetic Actions */}
         <div
           ref={cinemaCopyRef}
-          className="absolute inset-x-0 bottom-16 sm:bottom-20 z-20 max-w-[1440px] mx-auto px-6 sm:px-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8 will-change-transform"
+          className="absolute inset-x-0 bottom-14 sm:bottom-20 z-20 max-w-[1520px] mx-auto px-6 sm:px-10 flex flex-col lg:flex-row lg:items-end justify-between gap-10 will-change-transform"
           style={{ opacity: 0, pointerEvents: "none" }}
         >
-          <div className="max-w-2xl space-y-4">
-            <p className="font-mono text-xs text-[#cc1d1d] tracking-[0.14em]">
-              03AJANS KREATİF STÜDYO
+          <div className="max-w-3xl space-y-5">
+            <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#f4f2ec]/75">
+              <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
+              <span>03Ajans Kreatif Prodüksiyon</span>
             </p>
-            <h1 className="font-display text-4xl sm:text-6xl lg:text-[72px] font-semibold leading-[0.98] tracking-[-0.03em] text-[#f4f3ef]">
+            <h1 className="font-display text-4xl sm:text-6xl lg:text-[78px] font-bold leading-[0.95] tracking-[-0.03em] text-[#f4f2ec]">
               Vizyonunuz,
               <br />
-              ustalığımızla sahnede
+              <span className="font-serif italic font-normal text-[#f4f2ec] tracking-[-0.01em] text-[1.12em]">
+                ustalığımızla
+              </span>{" "}
+              sahnede.
             </h1>
-            <p className="text-sm sm:text-base text-[#e4e4e7] max-w-xl leading-relaxed">
-              Grafik tasarım, sosyal medya yönetimi ve yerinde fotoğraf-video prodüksiyonunu
-              tek çatı altında kurguluyoruz.
+            <p className="text-sm sm:text-base text-[#e4e2dc]/85 max-w-xl leading-relaxed">
+              Grafik tasarım, sosyal medya yönetimi ve yerinde fotoğraf-video prodüksiyonunu tek
+              sanat yönetimi disiplini altında buluşturuyoruz.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-8">
             <Link
               href="/portfolyo"
-              className="inline-flex items-center gap-2.5 h-12 px-7 rounded-full bg-[#f4f3ef] text-[#070709] text-sm font-medium transition-colors duration-200 hover:bg-white"
+              data-magnetic="0.22"
+              data-cursor-label="İzle"
+              className="inline-flex items-center gap-3 h-13 px-8 bg-[#f4f2ec] text-[#060608] text-xs tracking-[0.18em] uppercase font-semibold transition-colors duration-300 hover:bg-white"
             >
-              <Play className="w-4 h-4 fill-current" />
+              <Play className="w-3.5 h-3.5 fill-current" />
               <span>Portfolyoyu İzle</span>
             </Link>
             <Link
               href="/iletisim"
-              className="inline-flex items-center gap-2 py-2 text-sm font-medium text-[#f4f3ef] border-b border-white/40 hover:border-[#cc1d1d] transition-colors"
+              data-magnetic="0.22"
+              data-cursor-label="Başlat"
+              className="editorial-link text-xs tracking-[0.18em] uppercase text-[#f4f2ec]"
             >
               <span>Proje Başlat</span>
-              <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+              <ArrowUpRight className="w-4 h-4" strokeWidth={1.6} />
             </Link>
           </div>
         </div>

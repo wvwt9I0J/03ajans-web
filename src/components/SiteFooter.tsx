@@ -19,31 +19,29 @@ const SEO_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[#070709] border-t border-white/10 text-[#f4f3ef]">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 pt-20 pb-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-white/10">
+    <footer className="bg-[#060608] border-t border-white/[0.09] text-[#f4f2ec]">
+      <div className="max-w-[1520px] mx-auto px-6 sm:px-10 pt-24 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 pb-20 border-b border-white/[0.09]">
           <div className="lg:col-span-5 space-y-6">
             <Image
               src="/media/images/weblogo.webp"
               alt="03Ajans"
               width={180}
               height={34}
-              className="h-8 w-auto object-contain"
+              className="h-7 w-auto object-contain"
             />
-            <p className="text-[#a1a1aa] max-w-md leading-relaxed text-[15px]">
-              Grafik tasarım, sosyal medya yönetimi ve saha prodüksiyon gücünü tek çatı altında
-              toplayan kreatif stüdyo. Uzaktan strateji, yerinde çekim.
+            <p className="font-serif italic text-2xl sm:text-3xl leading-[1.25] text-[#f4f2ec]/90 max-w-md">
+              Sahada gerçek prodüksiyon, ekranda kalıcı marka mimarisi.
             </p>
-            <div className="font-mono text-xs text-[#6c6c75] flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
-              <span>AFYONKARAHİSAR · TR</span>
-              <span>38.7569° N / 30.5387° E</span>
-              <span>REMOTE &amp; ON-SITE</span>
-            </div>
+            <p className="text-sm text-[#8a8882] max-w-sm leading-relaxed">
+              Afyonkarahisar merkezli kreatif prodüksiyon evi. Türkiye ve dünya genelinde uzaktan
+              strateji, lokasyonunuzda tam donanımlı çekim.
+            </p>
           </div>
 
-          <div className="lg:col-span-2 space-y-4">
-            <h2 className="text-sm font-medium text-[#f4f3ef]">Stüdyo</h2>
-            <ul className="space-y-2.5 text-sm text-[#a1a1aa]">
+          <div className="lg:col-span-2 space-y-5">
+            <h2 className="text-[11px] tracking-[0.2em] uppercase text-[#8a8882]">Stüdyo</h2>
+            <ul className="space-y-3 text-sm text-[#d4d2cc]">
               {SITE_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="hover:text-white transition-colors">
@@ -54,9 +52,9 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="lg:col-span-2 space-y-4">
-            <h2 className="text-sm font-medium text-[#f4f3ef]">Uzmanlıklar</h2>
-            <ul className="space-y-2.5 text-sm text-[#a1a1aa]">
+          <div className="lg:col-span-2 space-y-5">
+            <h2 className="text-[11px] tracking-[0.2em] uppercase text-[#8a8882]">Uzmanlıklar</h2>
+            <ul className="space-y-3 text-sm text-[#d4d2cc]">
               {SEO_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="hover:text-white transition-colors">
@@ -67,56 +65,58 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="lg:col-span-3 space-y-4">
-            <h2 className="text-sm font-medium text-[#f4f3ef]">Doğrudan İletişim</h2>
-            <div className="space-y-2 text-sm">
+          <div className="lg:col-span-3 space-y-5">
+            <h2 className="text-[11px] tracking-[0.2em] uppercase text-[#8a8882]">
+              Doğrudan İletişim
+            </h2>
+            <div className="space-y-1 text-sm">
               <a
                 href="mailto:info@03ajans.com"
-                className="flex items-center justify-between py-2 border-b border-white/10 text-[#f4f3ef] hover:text-[#cc1d1d] transition-colors"
+                className="group flex items-center justify-between py-3 border-b border-white/[0.09] text-[#f4f2ec] hover:text-[#cc1d1d] transition-colors"
               >
                 <span>info@03ajans.com</span>
-                <ArrowUpRight className="w-4 h-4" strokeWidth={1.5} />
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.5} />
               </a>
               <a
                 href="mailto:hello@03ajans.com"
-                className="flex items-center justify-between py-2 border-b border-white/10 text-[#f4f3ef] hover:text-[#cc1d1d] transition-colors"
+                className="group flex items-center justify-between py-3 border-b border-white/[0.09] text-[#f4f2ec] hover:text-[#cc1d1d] transition-colors"
               >
                 <span>hello@03ajans.com</span>
-                <ArrowUpRight className="w-4 h-4" strokeWidth={1.5} />
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.5} />
               </a>
               <a
                 href="https://www.instagram.com/03ajans/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between py-2 border-b border-white/10 text-[#a1a1aa] hover:text-white transition-colors"
+                className="group flex items-center justify-between py-3 border-b border-white/[0.09] text-[#a8a6a0] hover:text-white transition-colors"
               >
-                <span>Instagram / @03ajans</span>
-                <ArrowUpRight className="w-4 h-4" strokeWidth={1.5} />
+                <span>Instagram · @03ajans</span>
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.5} />
               </a>
             </div>
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6c6c75]">
-          <p className="font-mono tabular-nums">© 2026 03AJANS. Tüm hakları saklıdır.</p>
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6f6d68]">
+          <p>© 2026 03Ajans Kreatif Prodüksiyon. Tüm hakları saklıdır.</p>
           <div className="flex items-center gap-6">
-            <Link href="/gizlilik-politikasi" className="hover:text-[#f4f3ef] transition-colors">
+            <Link href="/gizlilik-politikasi" className="hover:text-[#f4f2ec] transition-colors">
               Gizlilik Politikası ve KVKK
             </Link>
-            <Link href="/sitemap.xml" className="hover:text-[#f4f3ef] transition-colors font-mono">
-              Sitemap
+            <Link href="/sitemap.xml" className="hover:text-[#f4f2ec] transition-colors">
+              Site Haritası
             </Link>
           </div>
         </div>
       </div>
 
-      {/* Monumental typographic watermark anchored cleanly at footer floor */}
+      {/* Monumental Creative-House Floor Wordmark */}
       <div
         aria-hidden="true"
-        className="overflow-hidden border-t border-white/6 select-none px-4 pt-2 pb-4"
+        className="overflow-hidden border-t border-white/[0.06] select-none px-4 pt-4 pb-6"
       >
-        <p className="font-display font-bold tracking-[-0.06em] leading-[0.82] text-[18vw] text-white/[0.04] text-center whitespace-nowrap">
-          03AJANS
+        <p className="font-display font-extrabold tracking-[-0.06em] leading-[0.82] text-[17.5vw] text-stroke-light-subtle text-center whitespace-nowrap">
+          03AJANS<span className="text-[#cc1d1d]" style={{ WebkitTextStroke: 0 }}>.</span>
         </p>
       </div>
     </footer>

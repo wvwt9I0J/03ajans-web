@@ -11,37 +11,40 @@ export const metadata: Metadata = {
 
 export default function ServicesHubPage() {
   return (
-    <div className="pt-32 pb-24 bg-[#070709] text-[#f4f3ef]">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 space-y-14">
-        <div className="max-w-3xl space-y-4">
-          <p className="font-mono text-xs text-[#cc1d1d]">03AJANS HİZMETLER</p>
-          <h1 className="font-display text-4xl sm:text-6xl font-semibold tracking-[-0.03em]">
-            Markanızın tüm görsel ve dijital süreçleri tek çatı altında
+    <div className="pt-36 pb-28 bg-[#060608] text-[#f4f2ec]">
+      <div className="max-w-[1520px] mx-auto px-6 sm:px-10 space-y-16">
+        <div className="max-w-4xl space-y-5">
+          <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
+            <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
+            <span>03Ajans Hizmetler</span>
+          </p>
+          <h1 className="font-display text-4xl sm:text-6xl lg:text-[74px] font-bold tracking-[-0.035em] leading-[0.98]">
+            Markanızın tüm görsel süreçleri{" "}
+            <span className="font-serif italic font-normal text-[1.1em]">tek çatı altında</span>.
           </h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-white/12">
           {SERVICE_ENTRIES.map((service, idx) => (
             <Link
               key={service.slug}
               href={`/hizmetler/${service.slug}`}
-              className="group rounded-2xl border border-white/10 bg-[#0f0f13] p-8 flex flex-col justify-between gap-8 hover:border-white/25 transition-colors"
+              data-cursor-label="Keşfet"
+              className="group p-9 border-r border-b border-white/12 hover:bg-[#f2efe8] hover:text-[#09090b] transition-colors duration-300 flex flex-col justify-between gap-10 min-h-[300px]"
             >
               <div className="space-y-4">
-                <div className="flex items-center justify-between font-mono text-xs text-[#9898a0]">
-                  <span>0{idx + 1}</span>
-                  <ArrowUpRight className="w-4 h-4 group-hover:text-[#cc1d1d] transition-colors" />
+                <div className="flex items-center justify-between">
+                  <span className="font-serif italic text-2xl text-[#cc1d1d]">0{idx + 1}.</span>
+                  <ArrowUpRight className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <h2 className="font-display text-2xl font-medium">{service.title}</h2>
-                <p className="text-sm text-[#a1a1aa] leading-relaxed">{service.lead}</p>
+                <h2 className="font-display text-2xl font-bold tracking-[-0.02em]">
+                  {service.title}
+                </h2>
+                <p className="text-sm opacity-75 leading-relaxed">{service.lead}</p>
               </div>
-              <div className="flex flex-wrap gap-2 pt-4 border-t border-white/8">
-                {service.deliverables.slice(0, 2).map((d) => (
-                  <span key={d} className="text-xs text-[#d4d4d8] px-2.5 py-1 rounded bg-white/[0.04]">
-                    {d}
-                  </span>
-                ))}
-              </div>
+              <p className="text-[11px] tracking-[0.16em] uppercase opacity-65 pt-5 border-t border-current/15">
+                {service.deliverables.slice(0, 2).join("  /  ")}
+              </p>
             </Link>
           ))}
         </div>

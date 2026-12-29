@@ -12,3 +12,5 @@ go-optimizer/media-optimizer
 *.log
 .DS_Store
 *.tsbuildinfo
+.vercel
+.env*
