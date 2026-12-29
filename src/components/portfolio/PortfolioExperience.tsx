@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import gsap from "gsap";
 import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  LayoutGrid,
+  List,
   Play,
   Search,
   Volume2,
@@ -15,6 +18,7 @@ import {
 import type { PortfolioMediaItem, PortfolioTopic } from "@/lib/types";
 
 type FilterKind = "all" | "video" | "image";
+type ViewMode = "exhibition" | "index";
 
 function formatDuration(sec: number | null): string {
   if (!sec || !Number.isFinite(sec)) return "";
@@ -149,10 +153,29 @@ function FramelessMediaPlate({
 
 export function PortfolioExperience({ topics }: { topics: PortfolioTopic[] }) {
   const [filter, setFilter] = useState<FilterKind>("all");
+  const [viewMode, setViewMode] = useState<ViewMode>("exhibition");
   const [query, setQuery] = useState("");
   const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
   const [lightbox, setLightbox] = useState<{ topic: PortfolioTopic; index: number } | null>(null);
   const [muted, setMuted] = useState(false);
+
+  // Floating pointer-following preview plate for Awwwards-style Index View
+  const [hoveredTopic, setHoveredTopic] = useState<PortfolioTopic | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const xToRef = useRef<((v: number) => void) | null>(null);
+  const yToRef = useRef<((v: number) => void) | null>(null);
+
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    xToRef.current = gsap.quickTo(el, "x", { duration: 0.42, ease: "power3.out" });
+    yToRef.current = gsap.quickTo(el, "y", { duration: 0.42, ease: "power3.out" });
+  }, [viewMode]);
+
+  function handleIndexPointerMove(e: React.PointerEvent) {
+    xToRef.current?.(e.clientX + 28);
+    yToRef.current?.(e.clientY - 160);
+  }
 
   const filteredTopics = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -199,9 +222,9 @@ export function PortfolioExperience({ topics }: { topics: PortfolioTopic[] }) {
 
   return (
     <div className="space-y-20">
-      {/* Minimal Hairline Sticky Filter & Brand Index Bar */}
+      {/* Minimal Hairline Sticky Filter, View Mode Switcher & Brand Index Bar */}
       <div className="sticky top-20 z-30 bg-[#060608]/92 backdrop-blur-md border-y border-white/10 -mx-6 sm:-mx-10 px-6 sm:px-10 py-4">
-        <div className="max-w-[1520px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="max-w-[1520px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-8 overflow-x-auto">
             {(
               [
@@ -238,35 +261,69 @@ export function PortfolioExperience({ topics }: { topics: PortfolioTopic[] }) {
             })}
           </div>
 
-          <div className="relative w-full md:w-72 border-b border-white/16 focus-within:border-[#cc1d1d] transition-colors">
-            <Search className="w-4 h-4 text-[#6f6d68] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Marka veya sektör ara"
-              className="w-full h-9 pl-7 pr-2 bg-transparent text-sm text-[#f4f2ec] placeholder:text-[#6f6d68] focus:outline-none"
-            />
+          <div className="flex items-center gap-6">
+            <div className="relative flex-1 lg:w-64 border-b border-white/16 focus-within:border-[#cc1d1d] transition-colors">
+              <Search className="w-4 h-4 text-[#6f6d68] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Marka veya sektör ara"
+                className="w-full h-9 pl-7 pr-2 bg-transparent text-sm text-[#f4f2ec] placeholder:text-[#6f6d68] focus:outline-none"
+              />
+            </div>
+
+            {/* Exhibition vs Art-House Index View Toggle */}
+            <div className="flex items-center gap-4 border-l border-white/12 pl-5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewMode("exhibition")}
+                aria-pressed={viewMode === "exhibition"}
+                className={`inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase transition-colors cursor-pointer ${
+                  viewMode === "exhibition"
+                    ? "text-[#f4f2ec]"
+                    : "text-[#6f6d68] hover:text-[#d4d2cc]"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Sergi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("index")}
+                aria-pressed={viewMode === "index"}
+                className={`inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase transition-colors cursor-pointer ${
+                  viewMode === "index"
+                    ? "text-[#cc1d1d]"
+                    : "text-[#6f6d68] hover:text-[#d4d2cc]"
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>Dizin</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="max-w-[1520px] mx-auto mt-3.5 pt-3 border-t border-white/[0.06] flex items-center gap-6 overflow-x-auto">
-          {filteredTopics.map((t, idx) => (
-            <a
-              key={t.id}
-              href={`#${t.slug}`}
-              className="shrink-0 text-xs text-[#a8a6a0] hover:text-white transition-colors flex items-baseline gap-1.5"
-            >
-              <span className="font-serif italic text-sm text-[#cc1d1d]">
-                {String(idx + 1).padStart(2, "0")}
-              </span>
-              <span>{t.title}</span>
-            </a>
-          ))}
-        </div>
+        {viewMode === "exhibition" ? (
+          <div className="max-w-[1520px] mx-auto mt-3.5 pt-3 border-t border-white/[0.06] flex items-center gap-6 overflow-x-auto">
+            {filteredTopics.map((t, idx) => (
+              <a
+                key={t.id}
+                href={`#${t.slug}`}
+                className="shrink-0 text-xs text-[#a8a6a0] hover:text-white transition-colors flex items-baseline gap-1.5"
+              >
+                <span className="font-serif italic text-sm text-[#cc1d1d]">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span>{t.title}</span>
+              </a>
+            ))}
+          </div>
+        ) : null}
       </div>
 
-      {/* Magazine-Cover Editorial Brand Chapters (100% DB-driven) */}
+      {/* Empty State */}
       {filteredTopics.length === 0 ? (
         <div className="py-24 text-center space-y-3">
           <p className="font-display text-3xl font-semibold">Sonuç bulunamadı</p>
@@ -274,7 +331,74 @@ export function PortfolioExperience({ topics }: { topics: PortfolioTopic[] }) {
             Farklı bir filtre veya marka adı deneyin.
           </p>
         </div>
+      ) : viewMode === "index" ? (
+        /* ART-HOUSE EDITORIAL INDEX VIEW WITH POINTER-FOLLOWING LIVE PREVIEW */
+        <div
+          onPointerMove={handleIndexPointerMove}
+          onPointerLeave={() => setHoveredTopic(null)}
+          className="relative border-t border-white/12 divide-y divide-white/12"
+        >
+          {filteredTopics.map((topic, tIdx) => {
+            const videoCount = topic.media.filter((m) => m.mediaType === "video").length;
+            const imageCount = topic.media.filter((m) => m.mediaType === "image").length;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onMouseEnter={() => setHoveredTopic(topic)}
+                onFocus={() => setHoveredTopic(topic)}
+                onClick={() => {
+                  if (topic.media.length > 0) {
+                    setLightbox({ topic, index: 0 });
+                  }
+                }}
+                data-cursor-label={videoCount > 0 ? "İzle" : "Aç"}
+                className="group w-full py-7 sm:py-9 text-left grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline hover:px-4 transition-all duration-300 cursor-pointer hover:bg-white/[0.025]"
+              >
+                <div className="md:col-span-6 flex items-baseline gap-5">
+                  <span className="font-serif italic text-2xl sm:text-3xl text-[#cc1d1d] shrink-0">
+                    {String(tIdx + 1).padStart(2, "0")}.
+                  </span>
+                  <span className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-[#f4f2ec] group-hover:text-white transition-colors">
+                    {topic.title}
+                  </span>
+                </div>
+
+                <div className="md:col-span-4 font-serif italic text-lg text-[#a8a6a0] group-hover:text-[#f4f2ec] transition-colors">
+                  {topic.sector}
+                </div>
+
+                <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-4 text-xs tracking-[0.16em] uppercase text-[#8a8882]">
+                  <span>
+                    {videoCount > 0 ? `${videoCount} Film` : `${imageCount} Tasarım`}
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 text-[#cc1d1d] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+              </button>
+            );
+          })}
+
+          {/* Pointer-Following Floating Exhibition Plate (desktop fine pointers only) */}
+          <div
+            ref={previewRef}
+            aria-hidden="true"
+            className={`hidden lg:block pointer-events-none fixed left-0 top-0 z-40 w-[260px] aspect-[4/5] overflow-hidden bg-[#0e0e12] shadow-[0_32px_80px_rgba(0,0,0,0.85)] transition-opacity duration-300 ${
+              hoveredTopic?.coverUrl ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            {hoveredTopic?.coverUrl ? (
+              <Image
+                src={hoveredTopic.coverUrl}
+                alt=""
+                fill
+                sizes="260px"
+                className="object-cover object-top"
+              />
+            ) : null}
+          </div>
+        </div>
       ) : (
+        /* MAGAZINE-COVER EXHIBITION CHAPTERS (100% DB-driven) */
         <div className="space-y-32">
           {filteredTopics.map((topic, tIdx) => {
             const visibleMediaAll =

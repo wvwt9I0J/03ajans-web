@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { SECTOR_ENTRIES } from "@/lib/seo-catalog";
+import { EditorialDirectoryList, type DirectoryItem } from "@/components/EditorialDirectoryList";
 
 export const metadata: Metadata = {
   title: "Sektörel Dijital Pazarlama ve Prodüksiyon Çözümleri",
@@ -9,49 +8,61 @@ export const metadata: Metadata = {
     "Sağlık, e-ticaret, mermer ve ağır sanayi, termal turizm, inşaat, otomotiv, yazılım ve moda dahil 12 sektöre özel 03Ajans çözümleri.",
 };
 
+const SECTOR_PREVIEWS = [
+  "/media/images/ajans-01.webp",
+  "/media/images/miahillbodrum-1774604643-3861986117013044959-67097597573.webp",
+  "/media/images/demakhavacilik-1775228578-3867220057139883801-53722262488.webp",
+  "/media/images/thelaperla-1771487681-3835839148234439031-58233597904.webp",
+  "/media/images/bozbaydokum-1772618980-3845329169878436682-35824473499.webp",
+  "/media/images/trediumbatarya-1773326880-3851267466437966746-529761812131.webp",
+  "/media/images/ankaaluminyum-1775658814-3870829145740467414-7353292345.webp",
+  "/media/images/ajans-03.webp",
+];
+
 export default function SectorsHubPage() {
+  const items: DirectoryItem[] = SECTOR_ENTRIES.map((sector, idx) => ({
+    slug: sector.slug,
+    href: `/sektorel/${sector.slug}`,
+    title: sector.title,
+    lead: sector.lead,
+    meta: sector.deliverables.slice(0, 2).join("  /  "),
+    previewSrc: SECTOR_PREVIEWS[idx % SECTOR_PREVIEWS.length],
+  }));
+
   return (
-    <div className="pt-36 pb-28 bg-[#060608] text-[#f4f2ec]">
-      <div className="max-w-[1520px] mx-auto px-6 sm:px-10 space-y-16">
-        <div className="max-w-4xl space-y-5">
-          <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
-            <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
-            <span>03Ajans Sektörel</span>
-          </p>
-          <h1 className="font-display text-4xl sm:text-6xl lg:text-[74px] font-bold tracking-[-0.035em] leading-[0.98]">
-            On iki sektöre özel{" "}
-            <span className="font-serif italic font-normal text-[1.1em]">prodüksiyon ve marka</span>{" "}
-            mimarisi.
-          </h1>
+    <div className="bg-[#060608] text-[#f4f2ec]">
+      <section className="relative pt-36 pb-20 sm:pb-28 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute right-[-2vw] top-20 overflow-hidden"
+        >
+          <span className="font-display font-extrabold text-[18vw] tracking-[-0.06em] leading-none text-stroke-light-subtle whitespace-nowrap">
+            SEKTÖR
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-white/12">
-          {SECTOR_ENTRIES.map((sector, idx) => (
-            <Link
-              key={sector.slug}
-              href={`/sektorel/${sector.slug}`}
-              data-cursor-label="Keşfet"
-              className="group p-9 border-r border-b border-white/12 hover:bg-[#f2efe8] hover:text-[#09090b] transition-colors duration-300 flex flex-col justify-between gap-8 min-h-[260px]"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-serif italic text-2xl text-[#cc1d1d]">
-                    {String(idx + 1).padStart(2, "0")}.
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h2 className="font-display text-2xl font-bold tracking-[-0.02em]">
-                  {sector.title}
-                </h2>
-                <p className="text-sm opacity-75 leading-relaxed">{sector.lead}</p>
-              </div>
-              <span className="text-[11px] tracking-[0.18em] uppercase opacity-70">
-                Detayları İncele
-              </span>
-            </Link>
-          ))}
+        <div className="relative z-10 max-w-[1520px] mx-auto px-6 sm:px-10 space-y-6">
+          <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
+            <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
+            <span>03Ajans Sektörel Uzmanlık</span>
+          </p>
+          <h1 className="font-display text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-[-0.038em] leading-[0.94] max-w-5xl">
+            ON İKİ SEKTÖRE ÖZEL{" "}
+            <span className="font-serif italic font-normal text-[1.12em]">prodüksiyon</span> VE
+            MARKA MİMARİSİ<span className="text-[#cc1d1d]">.</span>
+          </h1>
+          <p className="font-serif italic text-xl sm:text-2xl text-[#a8a6a0] max-w-2xl">
+            Sağlıktan ağır sanayiye, turizmden modaya her sektörün kendi görsel dilini sahada
+            kuruyoruz.
+          </p>
         </div>
-      </div>
+      </section>
+
+      <section className="pb-28 sm:pb-36">
+        <div className="max-w-[1520px] mx-auto px-6 sm:px-10">
+          <EditorialDirectoryList items={items} />
+        </div>
+      </section>
     </div>
   );
 }

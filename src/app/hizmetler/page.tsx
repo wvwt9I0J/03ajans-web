@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { SERVICE_ENTRIES } from "@/lib/seo-catalog";
+import { EditorialDirectoryList, type DirectoryItem } from "@/components/EditorialDirectoryList";
 
 export const metadata: Metadata = {
   title: "Hizmetler — Prodüksiyon, Sosyal Medya ve Marka Kimliği",
@@ -9,46 +8,58 @@ export const metadata: Metadata = {
     "03Ajans Afyon ve Türkiye geneli sosyal medya yönetimi, video prodüksiyon, grafik tasarım, kurumsal kimlik ve sektörel pazarlama hizmetleri.",
 };
 
+const SERVICE_PREVIEWS = [
+  "/media/images/ajans-02.webp",
+  "/media/posters/ana-2.webp",
+  "/media/posters/ana-3.webp",
+  "/media/images/ajans-01.webp",
+  "/media/images/ajans-03.webp",
+  "/media/images/demakhavacilik-1775228578-3867220057139883801-53722262488.webp",
+];
+
 export default function ServicesHubPage() {
+  const items: DirectoryItem[] = SERVICE_ENTRIES.map((service, idx) => ({
+    slug: service.slug,
+    href: `/hizmetler/${service.slug}`,
+    title: service.title,
+    lead: service.lead,
+    meta: service.deliverables.slice(0, 3).join("  /  "),
+    previewSrc: SERVICE_PREVIEWS[idx % SERVICE_PREVIEWS.length],
+  }));
+
   return (
-    <div className="pt-36 pb-28 bg-[#060608] text-[#f4f2ec]">
-      <div className="max-w-[1520px] mx-auto px-6 sm:px-10 space-y-16">
-        <div className="max-w-4xl space-y-5">
+    <div className="bg-[#060608] text-[#f4f2ec]">
+      <section className="relative pt-36 pb-20 sm:pb-28 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute right-[-2vw] top-20 overflow-hidden"
+        >
+          <span className="font-display font-extrabold text-[18vw] tracking-[-0.06em] leading-none text-stroke-light-subtle whitespace-nowrap">
+            DİSİPLİN
+          </span>
+        </div>
+
+        <div className="relative z-10 max-w-[1520px] mx-auto px-6 sm:px-10 space-y-6">
           <p className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-[#a8a6a0]">
             <span className="w-2 h-2 rounded-full bg-[#cc1d1d]" />
             <span>03Ajans Hizmetler</span>
           </p>
-          <h1 className="font-display text-4xl sm:text-6xl lg:text-[74px] font-bold tracking-[-0.035em] leading-[0.98]">
-            Markanızın tüm görsel süreçleri{" "}
-            <span className="font-serif italic font-normal text-[1.1em]">tek çatı altında</span>.
+          <h1 className="font-display text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-[-0.038em] leading-[0.94] max-w-5xl">
+            MARKANIZIN TÜM GÖRSEL SÜREÇLERİ{" "}
+            <span className="font-serif italic font-normal text-[1.12em]">tek çatı altında</span>
+            <span className="text-[#cc1d1d]">.</span>
           </h1>
+          <p className="font-serif italic text-xl sm:text-2xl text-[#a8a6a0] max-w-2xl">
+            Her disiplin aynı sanat yönetimi masasında kurgulanır; sahada çekilir, dijitalde büyür.
+          </p>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-white/12">
-          {SERVICE_ENTRIES.map((service, idx) => (
-            <Link
-              key={service.slug}
-              href={`/hizmetler/${service.slug}`}
-              data-cursor-label="Keşfet"
-              className="group p-9 border-r border-b border-white/12 hover:bg-[#f2efe8] hover:text-[#09090b] transition-colors duration-300 flex flex-col justify-between gap-10 min-h-[300px]"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-serif italic text-2xl text-[#cc1d1d]">0{idx + 1}.</span>
-                  <ArrowUpRight className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h2 className="font-display text-2xl font-bold tracking-[-0.02em]">
-                  {service.title}
-                </h2>
-                <p className="text-sm opacity-75 leading-relaxed">{service.lead}</p>
-              </div>
-              <p className="text-[11px] tracking-[0.16em] uppercase opacity-65 pt-5 border-t border-current/15">
-                {service.deliverables.slice(0, 2).join("  /  ")}
-              </p>
-            </Link>
-          ))}
+      <section className="pb-28 sm:pb-36">
+        <div className="max-w-[1520px] mx-auto px-6 sm:px-10">
+          <EditorialDirectoryList items={items} />
         </div>
-      </div>
+      </section>
     </div>
   );
 }
